@@ -143,6 +143,34 @@ export function matchedMap(k: Known, s: Session): Map<string, string> {
   return new Map([...k.known, ...Object.entries(s.pairs)]);
 }
 
+const candCache = new WeakMap<TreeDoc, { mine: TreeDoc; map: Map<string, { mine: string; score: number }[]> }>();
+
+/** Per ogni sua persona, le mie persone simili (punteggio ≥ MATCH_MIN), dalla più simile. */
+function globalCandidates(mine: TreeDoc, theirs: TreeDoc): Map<string, { mine: string; score: number }[]> {
+  const c = candCache.get(theirs);
+  if (c && c.mine.persons === mine.persons) return c.map;
+  // si confrontano solo persone con almeno un nome o cognome in comune
+  const byWord = new Map<string, string[]>();
+  for (const m of Object.values(mine.persons)) {
+    const f = feat(m);
+    for (const w of new Set([...f.surnames, f.givens[0] ?? ''])) if (w) (byWord.get(w) ?? byWord.set(w, []).get(w)!).push(m.id);
+  }
+  const map = new Map<string, { mine: string; score: number }[]>();
+  for (const t of Object.values(theirs.persons)) {
+    const f = feat(t);
+    const cand = new Set<string>();
+    for (const w of new Set([...f.surnames, f.givens[0] ?? ''])) for (const m of byWord.get(w) ?? []) cand.add(m);
+    const list: { mine: string; score: number }[] = [];
+    for (const m of cand) {
+      const sc = similarity(t, mine.persons[m]);
+      if (sc >= MATCH_MIN) list.push({ mine: m, score: sc });
+    }
+    if (list.length) map.set(t.id, list.sort((x, y) => y.score - x.score));
+  }
+  candCache.set(theirs, { mine, map });
+  return map;
+}
+
 /** Possibili corrispondenze ancora da decidere: prima quelle suggerite dalla parentela, poi le altre. */
 export function proposals(mine: TreeDoc, theirs: TreeDoc, s: Session, k: Known): Proposal[] {
   const matched = matchedMap(k, s);
@@ -169,23 +197,12 @@ export function proposals(mine: TreeDoc, theirs: TreeDoc, s: Session, k: Known):
     }
   }
 
-  // le altre: per nome (si confrontano solo persone con almeno un nome o cognome in comune)
-  const byWord = new Map<string, string[]>();
-  for (const m of Object.values(mine.persons)) {
-    if (usedMine.has(m.id)) continue;
-    const f = feat(m);
-    for (const w of new Set([...f.surnames, f.givens[0] ?? ''])) if (w) (byWord.get(w) ?? byWord.set(w, []).get(w)!).push(m.id);
-  }
-  for (const t of Object.values(theirs.persons)) {
-    if (!open(t.id) || best.get(t.id)?.via) continue;
-    const f = feat(t);
-    const cand = new Set<string>();
-    for (const w of new Set([...f.surnames, f.givens[0] ?? ''])) for (const m of byWord.get(w) ?? []) cand.add(m);
-    for (const m of cand) {
-      if (rejected.has(`${t.id}|${m}`)) continue;
-      const sc = similarity(t, mine.persons[m]);
-      if (sc >= MATCH_MIN) consider({ their: t.id, mine: m, score: sc });
-    }
+  // le altre: per nome e date (candidati calcolati una volta per file, poi solo filtrati)
+  const cands = globalCandidates(mine, theirs);
+  for (const t of Object.keys(theirs.persons)) {
+    if (!open(t) || best.get(t)?.via) continue;
+    const c = cands.get(t)?.find((x) => !usedMine.has(x.mine) && !rejected.has(`${t}|${x.mine}`));
+    if (c) consider({ their: t, mine: c.mine, score: c.score });
   }
   return [...best.values()].sort((a, b) => (+!!b.via - +!!a.via) || b.score - a.score);
 }
