@@ -22,7 +22,9 @@ export function Settings({ onClose, toast, upGen, downGen, setGens }: {
   const n = Object.keys(doc.persons).length;
 
   const doExport = async (kind: 'gedzip' | 'gedcom', hideLiving: boolean) => {
-    setAskPrivacy(null); setBusy(true);
+    setAskPrivacy(null);
+    if (import.meta.env.MODE === 'artifact') { toast(t('exportPreview')); return; }
+    setBusy(true);
     try {
       const d = getDoc();
       const blob = kind === 'gedzip' ? await buildGedzip(d, hideLiving) : await buildGedcom(d, hideLiving);

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import iconUrl from './assets/icon.svg';
 import { t, useLang, type Key } from './i18n';
 import { isLoaded, undo, useCanUndo, useDoc, setDocMeta } from './model/store';
 import { getIndex, displayName, SEX_COLORS, partnerOf } from './model/relations';
@@ -95,7 +96,7 @@ export function App() {
     <div className={`app${sel ? ' has-panel' : ''}`}>
       <PlacesDatalist />
       <header className="topbar">
-        <div className="brand"><img src="icon.svg" alt="" /><span>{doc.name || t('appName')}</span></div>
+        <div className="brand"><img src={iconUrl} alt="" /><span>{doc.name || t('appName')}</span></div>
         <nav className="tabs"><Tabs view={view} onChange={switchView} /></nav>
         <div className="top-actions">
           <button className="icon-btn" disabled={!canUndo} onClick={undo} title={t('undo')} aria-label={t('undo')}><IconUndo /></button>
@@ -108,7 +109,7 @@ export function App() {
         {count === 0 ? (
           <div className="empty">
             <div className="empty-card">
-              <img src="icon.svg" alt="" />
+              <img src={iconUrl} alt="" />
               <h1>{t('emptyTitle')}</h1>
               <p>{t('emptyText')}</p>
               <button className="btn primary" onClick={() => openAdd('free')}><IconPlus />{t('startHere')}</button>

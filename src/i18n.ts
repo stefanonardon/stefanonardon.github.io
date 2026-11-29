@@ -164,6 +164,7 @@ const it = {
   personsCount: '{n} persone',
   working: 'Attendere…',
   aboutApp: 'Versione {v} · Tappa 1',
+  exportPreview: 'In questa versione di prova il salvataggio dei file non è disponibile: funzionerà nella versione definitiva.',
 };
 
 export type Key = keyof typeof it;
@@ -332,6 +333,7 @@ const de: Record<Key, string> = {
   personsCount: '{n} Personen',
   working: 'Bitte warten…',
   aboutApp: 'Version {v} · Etappe 1',
+  exportPreview: 'In dieser Testversion ist das Speichern von Dateien nicht verfügbar: es funktioniert in der endgültigen Version.',
 };
 
 export type Lang = 'it' | 'de';
