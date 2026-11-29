@@ -1,0 +1,1427 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Menù Low-Carb</title>
+<style>
+/* Layout: colonna unica centrata (max 720px), header appiccicoso con tre schede, una card per pasto.
+   Palette: neutri con una leggera nota verde oliva; tre tinte fisse per i macro (P blu, G ambra, C verde). */
+:root{
+  --bg:#f2f4ee; --surface:#ffffff; --surface-2:#e6eadf; --fg:#1b2218; --muted:#59644f; --line:#d3dac8;
+  --accent:#3f5e1b; --accent-fg:#ffffff; --accent-soft:#e0e9d0;
+  --mp:#2c6390; --mf:#a8740c; --mc:#4b8a35;
+  --ok:#2c7a31; --ok-soft:#dcefd9; --bad:#c0261f; --bad-soft:#fbe3e0; --warn:#875700; --warn-soft:#fbeed2;
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --font-display:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --font-num:ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
+  --r:14px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#121610; --surface:#1a2017; --surface-2:#252d20; --fg:#e5eadc; --muted:#9ba58f; --line:#323b2b;
+    --accent:#9dc45c; --accent-fg:#132009; --accent-soft:#283818;
+    --mp:#7fb3de; --mf:#e3b54c; --mc:#8ccb6e;
+    --ok:#7ccb7f; --ok-soft:#1d3320; --bad:#ff7d73; --bad-soft:#3b1b18; --warn:#e9b85b; --warn-soft:#372b12;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121610; --surface:#1a2017; --surface-2:#252d20; --fg:#e5eadc; --muted:#9ba58f; --line:#323b2b;
+  --accent:#9dc45c; --accent-fg:#132009; --accent-soft:#283818;
+  --mp:#7fb3de; --mf:#e3b54c; --mc:#8ccb6e;
+  --ok:#7ccb7f; --ok-soft:#1d3320; --bad:#ff7d73; --bad-soft:#3b1b18; --warn:#e9b85b; --warn-soft:#372b12;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:16px;line-height:1.45;-webkit-text-size-adjust:100%}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0;line-height:1.2}
+h2{font-size:1.15rem}
+h3{font-size:1.08rem}
+p{margin:0}
+small{font-size:.82rem}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.eyebrow{font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted)}
+
+/* Header */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.top-in{max-width:720px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px 0}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:34px;height:34px;border-radius:50%;flex:0 0 auto;background:conic-gradient(var(--mp) 0 40%,var(--mf) 0 85%,var(--mc) 0);box-shadow:inset 0 0 0 5px var(--surface),0 0 0 1px var(--line)}
+.brand h1{font-size:1.2rem}
+.brand .sub{font-size:.82rem;color:var(--muted)}
+.tabs{display:flex;gap:2px;margin-top:8px;overflow-x:auto;scrollbar-width:none}
+.tabs button{flex:1 0 auto;min-height:46px;padding:0 10px;border:0;background:none;border-bottom:3px solid transparent;font-weight:650;color:var(--muted);cursor:pointer}
+.tabs button[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent)}
+
+/* Struttura */
+.wrap{max-width:720px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px 8px}
+.tab{display:flex;flex-direction:column;gap:14px}
+.stack{display:flex;flex-direction:column;gap:12px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;min-width:0}
+.note{font-size:.86rem;color:var(--muted)}
+
+/* Pulsanti */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font-weight:650;cursor:pointer;text-decoration:none;text-align:center}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.btn.big{width:100%;min-height:56px;font-size:1.08rem}
+.btn.grow{flex:1 1 160px}
+.btn.danger{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,var(--line))}
+.btn.danger.armed{background:var(--bad);color:#fff;border-color:var(--bad)}
+.btn[disabled]{opacity:.55;cursor:progress}
+.linkbtn{background:none;border:0;padding:6px 0;color:var(--accent);font-weight:650;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+
+/* Impostazioni */
+details.settings>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+details.settings>summary::-webkit-details-marker{display:none}
+details.settings>summary h2::before{content:"▸ ";color:var(--muted)}
+details.settings[open]>summary h2::before{content:"▾ "}
+.settings-body{display:flex;flex-direction:column;gap:18px;margin-top:16px}
+.field{display:flex;flex-direction:column;gap:6px;border:0;padding:0;margin:0;min-width:0}
+.field>label,.field>legend{font-weight:650;padding:0}
+.text{min-height:48px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 12px;width:100%}
+.text.small{width:5.5em;text-align:right}
+.text.invalid{border-color:var(--bad);box-shadow:0 0 0 2px var(--bad-soft)}
+.err{color:var(--bad);font-size:.88rem;font-weight:600}
+.seg{display:grid;grid-template-columns:1fr;gap:8px}
+@media (min-width:560px){.seg{grid-template-columns:repeat(3,1fr)}}
+.seg label{position:relative;display:block;cursor:pointer}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg span{display:flex;align-items:center;min-height:52px;padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-weight:600}
+.seg input:checked+span{border-color:var(--accent);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
+.seg input:focus-visible+span{outline:3px solid var(--accent);outline-offset:2px}
+.toggle{display:flex;gap:12px;align-items:center;cursor:pointer;min-height:48px}
+.toggle input{position:absolute;opacity:0;pointer-events:none}
+.switch{flex:0 0 auto;width:50px;height:30px;border-radius:15px;background:var(--surface-2);border:1px solid var(--line);position:relative;transition:background .15s}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--surface);box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .15s}
+.toggle input:checked+.switch{background:var(--accent);border-color:var(--accent)}
+.toggle input:checked+.switch::after{transform:translateX(20px)}
+.toggle input:focus-visible+.switch{outline:3px solid var(--accent);outline-offset:2px}
+.toggle.disabled{opacity:.5;cursor:not-allowed}
+.toggle b{display:block}
+.toggle small{color:var(--muted)}
+.macros{display:flex;flex-direction:column;gap:12px}
+.mrow{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.mrow label{font-weight:650;display:flex;align-items:center;gap:8px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--m);flex:0 0 auto}
+.inwrap{display:flex;align-items:center;gap:6px}
+.inwrap .text{font-size:1.1rem;font-weight:650;background:var(--surface)}
+.mrow .ref{grid-column:1/-1;font-size:.82rem;color:var(--muted)}
+.split{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.split .field label{font-weight:500;font-size:.9rem}
+.split .text{width:100%;text-align:right}
+.alerts{display:flex;flex-direction:column;gap:8px}
+.alert{padding:10px 12px;border-radius:10px;font-size:.9rem;border:1px solid}
+.alert.warn{background:var(--warn-soft);color:var(--warn);border-color:color-mix(in srgb,var(--warn) 35%,transparent)}
+.alert.bad{background:var(--bad-soft);color:var(--bad);border-color:color-mix(in srgb,var(--bad) 35%,transparent)}
+.alert.ok{background:var(--ok-soft);color:var(--ok);border-color:color-mix(in srgb,var(--ok) 35%,transparent)}
+details.more>summary{cursor:pointer;font-weight:650;min-height:40px;display:flex;align-items:center}
+details.more .stack{margin-top:10px}
+
+/* Riepilogo */
+.summary-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:.82rem;font-weight:700}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}
+.pill.bad{background:var(--bad-soft);color:var(--bad)}
+.bars{display:flex;flex-direction:column;gap:14px;margin-top:14px}
+.barrow{display:flex;flex-direction:column;gap:6px}
+.barlabel{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.barlabel b{display:flex;align-items:center;gap:8px}
+.barlabel .vals{font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{position:relative;height:16px;border-radius:8px;background:var(--surface-2)}
+.bar .band{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--ok) 24%,transparent);border-radius:3px}
+.bar .fill{position:absolute;left:0;top:4px;bottom:4px;border-radius:4px;background:var(--m)}
+.bar .mark{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--fg)}
+.dev{font-size:.85rem;font-variant-numeric:tabular-nums}
+.dev.bad{color:var(--bad);font-weight:700}
+.dev.ok{color:var(--muted)}
+.extras{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:14px;padding-top:12px;border-top:1px dashed var(--line);font-size:.9rem;color:var(--muted)}
+.extras b{color:var(--fg);font-variant-numeric:tabular-nums}
+
+/* Pasti */
+.meal{display:flex;flex-direction:column;gap:12px}
+.meal-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.meal-head h3{margin-top:2px}
+.chip{display:inline-block;padding:3px 9px;border-radius:999px;background:var(--surface-2);font-size:.78rem;font-weight:650;color:var(--muted);white-space:nowrap}
+.chip.tuber{background:var(--warn-soft);color:var(--warn)}
+.ings{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.ings li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line)}
+.ings li:last-child{border-bottom:0}
+.ings .g{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap;text-align:right}
+.ings .g small{display:block;font-weight:500;color:var(--muted)}
+.steps{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:4px}
+.mmac{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.86rem;font-variant-numeric:tabular-nums;color:var(--muted)}
+.mmac span b{color:var(--fg)}
+.mmac i{font-style:normal;display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--m);margin-right:5px;vertical-align:1px}
+
+/* Azioni / lista spesa */
+.actions{display:flex;flex-direction:column;gap:10px}
+.saverow{display:flex;gap:10px;flex-wrap:wrap}
+.saverow .text{flex:1 1 150px;width:auto}
+.shop-group h4{margin:12px 0 4px;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.shop-group ul{margin:0;padding:0;list-style:none}
+.shop-group li{padding:4px 0;display:flex;gap:10px}
+.shop-group li .q{font-variant-numeric:tabular-nums;font-weight:700;min-width:4.5em}
+textarea.text{min-height:140px;padding:10px 12px;font-family:var(--font-num);font-size:.82rem;line-height:1.4}
+
+/* Ricette e nutrienti */
+.filters{display:flex;gap:8px;flex-wrap:wrap}
+.filters button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-weight:600;cursor:pointer}
+.filters button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.rlist{display:flex;flex-direction:column;gap:8px}
+.rlist details{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:0 14px}
+.rlist summary{cursor:pointer;padding:12px 0;display:flex;justify-content:space-between;gap:10px;align-items:center;list-style:none}
+.rlist summary::-webkit-details-marker{display:none}
+.rlist .rbody{padding:0 0 14px;display:flex;flex-direction:column;gap:10px;font-size:.92rem}
+.rlist .meta{display:flex;gap:6px;flex-wrap:wrap}
+.rlist table{width:100%;border-collapse:collapse;font-size:.88rem}
+.rlist td{padding:4px 0;border-bottom:1px solid var(--line)}
+.rlist td:last-child{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+.tablebox{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+table.nut{border-collapse:collapse;min-width:640px;width:100%;font-size:.88rem}
+table.nut th,table.nut td{padding:6px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+table.nut th:first-child,table.nut td:first-child{text-align:left;position:sticky;left:0;background:var(--surface);white-space:normal;min-width:150px;max-width:190px;z-index:1}
+table.nut thead th{font-size:.74rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--surface)}
+table.nut tr.cat td{background:var(--surface-2);font-weight:700;font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+table.nut input{width:4.6em;min-height:36px;border:1px solid var(--line);border-radius:8px;background:var(--bg);text-align:right;padding:0 6px;font-variant-numeric:tabular-nums}
+table.nut input.mod{border-color:var(--accent);background:var(--accent-soft);font-weight:700}
+table.nut input.invalid{border-color:var(--bad)}
+table.nut .cn{font-weight:700;font-variant-numeric:tabular-nums}
+.est{color:var(--warn);font-weight:700;cursor:help}
+
+/* Storico */
+.avg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.avg div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:2px}
+.avg b{font-size:1.25rem;font-variant-numeric:tabular-nums;font-family:var(--font-display)}
+.avg small{color:var(--muted)}
+.hist{display:flex;flex-direction:column;gap:10px}
+.hitem{display:flex;flex-direction:column;gap:8px}
+.hitem .top2{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.hitem ul{margin:0;padding:0;list-style:none;font-size:.9rem}
+.hmac{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.88rem;font-variant-numeric:tabular-nums}
+.hmac .bad{color:var(--bad);font-weight:700}
+.empty{text-align:center;color:var(--muted);padding:24px 16px}
+
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));max-width:min(92vw,520px);background:var(--fg);color:var(--bg);padding:12px 16px;border-radius:12px;font-weight:600;font-size:.92rem;box-shadow:0 6px 24px rgba(0,0,0,.25);z-index:20;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1}
+.foot{padding-block:8px 28px;display:flex;flex-direction:column;gap:6px;font-size:.84rem;color:var(--muted);text-align:center}
+.foot .disclaimer{font-weight:650;color:var(--fg)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<style>body{margin:0}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}img{max-width:100%}</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <div class="brand">
+      <span class="logo" id="logo" aria-hidden="true"></span>
+      <div><h1>Menù Low-Carb</h1><p class="sub">Grammi netti di proteine, grassi e carboidrati sul peso ideale</p></div>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Sezioni">
+      <button type="button" role="tab" id="tabbtn-oggi" data-tab="oggi" aria-selected="true">Oggi</button>
+      <button type="button" role="tab" id="tabbtn-ricette" data-tab="ricette" aria-selected="false">Ricette e nutrienti</button>
+      <button type="button" role="tab" id="tabbtn-storico" data-tab="storico" aria-selected="false">Storico</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- ===================== OGGI ===================== -->
+  <section class="tab" id="tab-oggi" role="tabpanel" aria-labelledby="tabbtn-oggi">
+    <details class="card settings" id="settingsBox" open>
+      <summary><h2>Impostazioni</h2><span class="note num" id="settingsSummary"></span></summary>
+      <div class="settings-body">
+        <div class="field">
+          <label for="weight">Peso ideale (kg)</label>
+          <input class="text" id="weight" inputmode="decimal" autocomplete="off" aria-describedby="weightErr">
+          <p class="err" id="weightErr" hidden></p>
+        </div>
+
+        <fieldset class="field">
+          <legend>Approccio</legend>
+          <div class="seg">
+            <label><input type="radio" name="approach" id="ap-keto" value="keto"><span>Tomasi – Chetogenica</span></label>
+            <label><input type="radio" name="approach" id="ap-lowcarb" value="lowcarb"><span>Tomasi – Low-carb moderata</span></label>
+            <label><input type="radio" name="approach" id="ap-veronese" value="veronese"><span>Veronese</span></label>
+          </div>
+        </fieldset>
+
+        <div class="stack">
+          <label class="toggle" id="pesiRow"><input type="checkbox" id="pesi"><span class="switch"></span>
+            <span><b>Allenamento con i pesi</b><small id="pesiHint">Porta le proteine a circa 2 g/kg</small></span></label>
+          <label class="toggle" id="attRow"><input type="checkbox" id="attivita"><span class="switch"></span>
+            <span><b>Giorno di attività fisica</b><small id="attHint">Abilita i tuberi (patate 100–150 g)</small></span></label>
+        </div>
+
+        <div class="field">
+          <span style="font-weight:650">Obiettivo giornaliero (grammi netti)</span>
+          <div class="macros">
+            <div class="mrow" style="--m:var(--mp)"><label for="mP"><span class="dot"></span>Proteine</label>
+              <div class="inwrap"><input class="text small" id="mP" inputmode="decimal" autocomplete="off"><span>g</span></div>
+              <p class="ref num" id="refP"></p></div>
+            <div class="mrow" style="--m:var(--mf)"><label for="mF"><span class="dot"></span>Grassi</label>
+              <div class="inwrap"><input class="text small" id="mF" inputmode="decimal" autocomplete="off"><span>g</span></div>
+              <p class="ref num" id="refF"></p></div>
+            <div class="mrow" style="--m:var(--mc)"><label for="mC"><span class="dot"></span>Carboidrati netti</label>
+              <div class="inwrap"><input class="text small" id="mC" inputmode="decimal" autocomplete="off"><span>g</span></div>
+              <p class="ref num" id="refC"></p></div>
+          </div>
+          <div class="row" style="justify-content:space-between">
+            <button type="button" class="linkbtn" id="resetMacros">Ripristina valori consigliati</button>
+            <span class="note" id="manualTag" hidden>Modificati a mano</span>
+          </div>
+          <p class="note" id="age50">Per i 50 anni: proteine in fascia alta (1,7–2 g/kg), grassi nella fascia medio-bassa (80–100 g).</p>
+          <p class="note num" id="kcalInfo"></p>
+        </div>
+
+        <details class="more" id="moreBox">
+          <summary>Ripartizione tra i pasti ed email</summary>
+          <div class="stack">
+            <div class="split">
+              <div class="field"><label for="sp0">Colazione %</label><input class="text" id="sp0" inputmode="decimal"></div>
+              <div class="field"><label for="sp1">Pranzo %</label><input class="text" id="sp1" inputmode="decimal"></div>
+              <div class="field"><label for="sp2">Cena %</label><input class="text" id="sp2" inputmode="decimal"></div>
+            </div>
+            <p class="note num" id="splitInfo"></p>
+            <div class="field">
+              <label for="email">Email per la lista della spesa (facoltativa)</label>
+              <input class="text" id="email" type="email" inputmode="email" autocomplete="email" placeholder="nome@esempio.it">
+              <p class="note">Di solito il tuo indirizzo. Resta salvato su questo dispositivo.</p>
+            </div>
+          </div>
+        </details>
+
+        <div class="alerts" id="warnings" aria-live="polite"></div>
+      </div>
+    </details>
+
+    <button type="button" class="btn primary big" id="genBtn">Genera menù</button>
+    <div class="stack" id="results"></div>
+  </section>
+
+  <!-- ===================== RICETTE E NUTRIENTI ===================== -->
+  <section class="tab" id="tab-ricette" role="tabpanel" aria-labelledby="tabbtn-ricette" hidden>
+    <div class="card stack">
+      <h2 id="recipesTitle">Ricette</h2>
+      <p class="note">Al massimo 3 passaggi e 6 ingredienti. I grammi indicati sono la base: l'app li scala dentro l'intervallo realistico. La frutta facoltativa (fragole o frutti di bosco) compare solo quando serve a centrare i carboidrati, con un tetto di 300 g al giorno. Sale, pepe ed erbe aromatiche a piacere.</p>
+      <div class="filters" id="rFilters">
+        <button type="button" data-f="tutte" aria-pressed="true">Tutte</button>
+        <button type="button" data-f="colazione" aria-pressed="false">Colazione</button>
+        <button type="button" data-f="pranzo" aria-pressed="false">Pranzo</button>
+        <button type="button" data-f="cena" aria-pressed="false">Cena</button>
+      </div>
+    </div>
+    <div class="rlist" id="recipeList"></div>
+
+    <div class="card stack">
+      <h2>Valori nutrizionali per 100 g</h2>
+      <p class="note">Valori tipici a crudo da tabelle CREA/USDA: sono stime da verificare. Puoi correggerli qui; le modifiche si salvano e guidano tutti i calcoli. Carboidrati netti = carboidrati totali − fibre. <span class="est">≈</span> indica un dato più incerto (varia per taglio, marca o varietà).</p>
+      <div class="row">
+        <button type="button" class="btn danger" id="resetNut">Ripristina valori originali</button>
+        <span class="note" id="nutModCount"></span>
+      </div>
+    </div>
+    <div class="tablebox"><table class="nut" id="nutTable"></table></div>
+  </section>
+
+  <!-- ===================== STORICO ===================== -->
+  <section class="tab" id="tab-storico" role="tabpanel" aria-labelledby="tabbtn-storico" hidden>
+    <div class="card" id="avgCard"></div>
+    <div class="hist" id="histList"></div>
+    <div class="card stack">
+      <h2>Backup</h2>
+      <p class="note">I dati restano su questo dispositivo, nel browser: il backup serve per spostarli su un altro dispositivo o recuperarli.</p>
+      <div class="row">
+        <button type="button" class="btn grow" id="exportBtn">Esporta backup</button>
+        <label class="btn grow" for="importFile">Importa backup</label>
+        <input type="file" id="importFile" accept=".json,application/json" hidden>
+      </div>
+      <div class="stack" id="exportFallback" hidden>
+        <p class="note" id="exportMsg"></p>
+        <textarea class="text" id="exportText" readonly aria-label="Testo del backup"></textarea>
+        <button type="button" class="btn" id="copyBackup">Copia backup</button>
+      </div>
+      <details class="more">
+        <summary>Importa incollando il testo</summary>
+        <div class="stack">
+          <textarea class="text" id="importText" placeholder="Incolla qui il contenuto del file di backup" aria-label="Testo del backup da importare"></textarea>
+          <button type="button" class="btn" id="importTextBtn">Importa testo</button>
+        </div>
+      </details>
+      <p class="alert" id="importMsg" hidden></p>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap foot">
+  <p id="storageNote"></p>
+  <p class="disclaimer">Strumento di calcolo, non sostituisce il parere di un medico o nutrizionista.</p>
+</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+'use strict';
+
+/* =========================================================
+   DATI: ingredienti (valori per 100 g a crudo, tipici CREA/USDA)
+   t: prot | unit | verdura | tubero | frutta | grasso
+   s: passo di arrotondamento in grammi
+   ========================================================= */
+var CATS = {carne:'Carne e pesce', uova:'Uova', verdure:'Verdure', frutta:'Frutta', grassi:'Grassi e condimenti', altro:'Altro'};
+var CAT_ORDER = ['carne','uova','verdure','frutta','grassi','altro'];
+
+var ING_LIST = [
+  {id:'pollo',      n:'petto di pollo',                 cat:'carne', t:'prot', s:5, kcal:100, p:23.3, f:0.8,  c:0,    fib:0},
+  {id:'cosce',      n:'cosce di pollo senza pelle',     cat:'carne', t:'prot', s:5, kcal:121, p:19.7, f:4.1,  c:0,    fib:0},
+  {id:'tacchino',   n:'fesa di tacchino',               cat:'carne', t:'prot', s:5, kcal:107, p:24.0, f:1.2,  c:0,    fib:0},
+  {id:'manzo',      n:'manzo magro (fesa o controfiletto)', cat:'carne', t:'prot', s:5, kcal:131, p:21.5, f:5.0, c:0, fib:0, est:'Varia con il taglio'},
+  {id:'macinato',   n:'macinato di manzo magro',        cat:'carne', t:'prot', s:5, kcal:137, p:21.4, f:5.0,  c:0,    fib:0, est:'Dipende dalla % di grasso (qui circa 5%)'},
+  {id:'maiale',     n:'lonza di maiale',                cat:'carne', t:'prot', s:5, kcal:134, p:21.0, f:5.5,  c:0,    fib:0},
+  {id:'bresaola',   n:'bresaola',                       cat:'carne', t:'prot', s:5, kcal:151, p:32.0, f:2.6,  c:0.4,  fib:0, est:'Varia per marca: scegli quella senza zuccheri aggiunti in etichetta'},
+  {id:'salmone',    n:'salmone fresco',                 cat:'carne', t:'prot', s:5, kcal:208, p:20.4, f:13.4, c:0,    fib:0},
+  {id:'salmone_aff',n:'salmone affumicato',             cat:'carne', t:'prot', s:5, kcal:117, p:18.3, f:4.3,  c:0,    fib:0, est:'Varia per marca: scegli quello senza zuccheri aggiunti'},
+  {id:'merluzzo',   n:'merluzzo',                       cat:'carne', t:'prot', s:5, kcal:82,  p:17.8, f:0.7,  c:0,    fib:0},
+  {id:'tonno',      n:'tonno fresco',                   cat:'carne', t:'prot', s:5, kcal:144, p:23.3, f:4.9,  c:0,    fib:0},
+  {id:'tonno_nat',  n:'tonno al naturale (sgocciolato)',cat:'carne', t:'prot', s:5, kcal:116, p:25.5, f:1.0,  c:0,    fib:0},
+  {id:'gamberi',    n:'gamberi sgusciati',              cat:'carne', t:'prot', s:5, kcal:85,  p:20.1, f:0.5,  c:0,    fib:0},
+  {id:'sgombro',    n:'sgombro',                        cat:'carne', t:'prot', s:5, kcal:205, p:18.6, f:13.9, c:0,    fib:0},
+  {id:'orata',      n:'filetti di orata',               cat:'carne', t:'prot', s:5, kcal:121, p:19.7, f:3.8,  c:0,    fib:0, est:'Allevata o pescata cambia i grassi'},
+
+  {id:'uova',   n:'uova', cat:'uova', t:'unit', s:55, unit:55, uN:['uovo','uova'], kcal:143, p:12.6, f:9.5,  c:0.7, fib:0},
+  {id:'albume', n:'albume', cat:'uova', t:'prot', s:10, approx:33, uN:['albume','albumi'], kcal:52,  p:10.9, f:0.2,  c:0.7, fib:0},
+  {id:'tuorlo', n:'tuorlo', cat:'uova', t:'unit', s:17, unit:17, uN:['tuorlo','tuorli'], kcal:322, p:15.9, f:26.5, c:3.6, fib:0},
+
+  {id:'zucchine',  n:'zucchine',               cat:'verdure', t:'verdura', s:10, kcal:17,  p:1.2, f:0.3, c:3.1, fib:1.0},
+  {id:'spinaci',   n:'spinaci',                cat:'verdure', t:'verdura', s:10, kcal:23,  p:2.9, f:0.4, c:3.6, fib:2.2},
+  {id:'broccoli',  n:'broccoli',               cat:'verdure', t:'verdura', s:10, kcal:34,  p:2.8, f:0.4, c:6.6, fib:2.6},
+  {id:'insalata',  n:'insalata (lattuga)',     cat:'verdure', t:'verdura', s:10, kcal:15,  p:1.4, f:0.2, c:2.9, fib:1.3},
+  {id:'rucola',    n:'rucola',                 cat:'verdure', t:'verdura', s:10, kcal:25,  p:2.6, f:0.7, c:3.7, fib:1.6},
+  {id:'pomodori',  n:'pomodori',               cat:'verdure', t:'verdura', s:10, kcal:18,  p:0.9, f:0.2, c:3.9, fib:1.2},
+  {id:'cavolfiore',n:'cavolfiore',             cat:'verdure', t:'verdura', s:10, kcal:25,  p:1.9, f:0.3, c:5.0, fib:2.0},
+  {id:'peperoni',  n:'peperoni',               cat:'verdure', t:'verdura', s:10, kcal:31,  p:1.0, f:0.3, c:6.0, fib:2.1},
+  {id:'funghi',    n:'funghi champignon',      cat:'verdure', t:'verdura', s:10, kcal:22,  p:3.1, f:0.3, c:3.3, fib:1.0},
+  {id:'asparagi',  n:'asparagi',               cat:'verdure', t:'verdura', s:10, kcal:20,  p:2.2, f:0.1, c:3.9, fib:2.1},
+  {id:'cetrioli',  n:'cetrioli',               cat:'verdure', t:'verdura', s:10, kcal:15,  p:0.7, f:0.1, c:3.6, fib:0.5},
+  {id:'melanzane', n:'melanzane',              cat:'verdure', t:'verdura', s:10, kcal:25,  p:1.0, f:0.2, c:5.9, fib:3.0},
+  {id:'cavolini',  n:'cavolini di Bruxelles',  cat:'verdure', t:'verdura', s:10, kcal:43,  p:3.4, f:0.3, c:9.0, fib:3.8},
+  {id:'carote',    n:'carote',                 cat:'verdure', t:'verdura', s:10, kcal:41,  p:0.9, f:0.2, c:9.6, fib:2.8},
+  {id:'cipolla',   n:'cipolla',                cat:'verdure', t:'verdura', s:10, kcal:40,  p:1.1, f:0.1, c:9.3, fib:1.7},
+  {id:'aglio',     n:'aglio',                  cat:'verdure', t:'verdura', s:1,  kcal:149, p:6.4, f:0.5, c:33.1,fib:2.1},
+  {id:'patate',      n:'patate',               cat:'verdure', t:'tubero', s:10, kcal:77, p:2.0, f:0.1, c:17.5, fib:2.2},
+  {id:'patate_dolci',n:'patate dolci',         cat:'verdure', t:'tubero', s:10, kcal:86, p:1.6, f:0.1, c:20.1, fib:3.0},
+
+  {id:'frutti_bosco',n:'frutti di bosco misti', cat:'frutta', t:'frutta', s:10, kcal:45, p:1.0, f:0.4, c:10.0, fib:4.0, est:'Media di lamponi, mirtilli e more: dipende dal mix'},
+  {id:'fragole',     n:'fragole',               cat:'frutta', t:'frutta', s:10, kcal:32, p:0.7, f:0.3, c:7.7,  fib:2.0},
+  {id:'limone',      n:'succo di limone',       cat:'frutta', t:'frutta', s:1,  kcal:22, p:0.4, f:0.2, c:6.9,  fib:0.3},
+  {id:'avocado',     n:'avocado',               cat:'frutta', t:'grasso', s:5,  kcal:160,p:2.0, f:14.7,c:8.5,  fib:6.7},
+
+  {id:'olio',      n:'olio extravergine d’oliva', cat:'grassi', t:'grasso', s:1, kcal:884, p:0,    f:100,  c:0,    fib:0},
+  {id:'ghee',      n:'ghee',                    cat:'grassi', t:'grasso', s:1, kcal:876, p:0.3,  f:99.5, c:0,    fib:0},
+  {id:'mandorle',  n:'mandorle',                cat:'grassi', t:'grasso', s:1, kcal:579, p:21.2, f:49.9, c:21.6, fib:12.5},
+  {id:'noci',      n:'noci',                    cat:'grassi', t:'grasso', s:1, kcal:654, p:15.2, f:65.2, c:13.7, fib:6.7},
+  {id:'pistacchi', n:'pistacchi sgusciati',     cat:'grassi', t:'grasso', s:1, kcal:560, p:20.2, f:45.3, c:27.2, fib:10.6},
+  {id:'macadamia', n:'noci di macadamia',       cat:'grassi', t:'grasso', s:1, kcal:718, p:7.9,  f:75.8, c:13.8, fib:8.6}
+];
+var ING = {}; ING_LIST.forEach(function(i){ ING[i.id] = i; });
+
+/* =========================================================
+   RICETTE: ing = [id, grammi base] (fisso) oppure [id, base, min, max] (scalabile)
+   ========================================================= */
+var RECIPES = [
+ {id:'strapazzate_salmone', n:'Uova strapazzate con salmone affumicato', meals:['colazione','cena'],
+  ing:[['uova',165,110,275],['salmone_aff',60,30,150],['ghee',8,3,20],['rucola',40,20,120],['fragole',0,0,100]],
+  steps:['Sbatti le uova con un pizzico di sale e cuocile nel ghee a fuoco basso, mescolando.','Servi con salmone affumicato e rucola.',{t:'Chiudi il pasto con le fragole.', opt:'fragole'}]},
+ {id:'bresaola_avocado', n:'Bresaola, avocado e uova sode', meals:['colazione','pranzo'],
+  ing:[['uova',110,55,220],['bresaola',60,30,150],['avocado',70,30,150],['olio',5,3,15],['limone',10],['fragole',0,0,100]],
+  steps:['Rassoda le uova in acqua bollente per 9 minuti.','Affetta l’avocado, condiscilo con olio e limone e servilo con bresaola e uova.',{t:'Chiudi il pasto con le fragole.', opt:'fragole'}]},
+ {id:'omelette_spinaci', n:'Omelette agli spinaci', meals:['colazione','cena'],
+  ing:[['uova',165,110,275],['albume',60,30,200],['spinaci',100,50,250],['olio',8,3,25],['frutti_bosco',0,0,100]],
+  steps:['Sbatti uova e albumi con un pizzico di sale e unisci gli spinaci tritati.','Cuoci in padella con l’olio, 3–4 minuti per lato.',{t:'Chiudi il pasto con i frutti di bosco.', opt:'frutti_bosco'}]},
+ {id:'tegamino_frutti', n:'Uova al tegamino con frutti di bosco e mandorle', meals:['colazione'],
+  ing:[['uova',165,110,275],['ghee',8,3,20],['frutti_bosco',100,50,200],['mandorle',15,10,40]],
+  steps:['Cuoci le uova nel ghee in padella con il coperchio, 3–4 minuti.','Servi con frutti di bosco e mandorle.']},
+ {id:'albumi_fragole', n:'Frittatina di albumi con fragole e noci', meals:['colazione'],
+  ing:[['albume',200,100,350],['uova',55,55,110],['olio',5,3,15],['fragole',120,50,200],['noci',15,10,40]],
+  steps:['Sbatti albumi e uovo e cuoci in padella con l’olio, 2–3 minuti per lato.','Servi con fragole e noci.']},
+ {id:'tacchino_colazione', n:'Tacchino in padella con avocado e pomodori', meals:['colazione'],
+  ing:[['tacchino',120,80,250],['avocado',60,30,150],['pomodori',100,50,250],['olio',8,3,20],['fragole',0,0,100]],
+  steps:['Cuoci le fettine di tacchino in padella con metà dell’olio, 3 minuti per lato.','Servi con avocado e pomodori a fette, conditi con il resto dell’olio.',{t:'Chiudi il pasto con le fragole.', opt:'fragole'}]},
+ {id:'salmone_avocado', n:'Salmone affumicato, avocado e cetrioli', meals:['colazione','pranzo'],
+  ing:[['salmone_aff',100,60,200],['avocado',70,30,150],['cetrioli',100,50,250],['olio',5,3,15],['limone',10],['frutti_bosco',0,0,100]],
+  steps:['Affetta avocado e cetrioli, condiscili con olio e limone e servili con il salmone.',{t:'Chiudi il pasto con i frutti di bosco.', opt:'frutti_bosco'}]},
+ {id:'uova_sode_noci', n:'Uova sode, noci e fragole', meals:['colazione'],
+  ing:[['uova',165,110,275],['noci',20,5,40],['fragole',120,50,200]],
+  steps:['Rassoda le uova in acqua bollente per 9 minuti.','Servi con noci e fragole.']},
+ {id:'omelette_funghi', n:'Omelette ai funghi', meals:['colazione','cena'],
+  ing:[['uova',165,110,275],['albume',60,30,200],['funghi',120,50,250],['ghee',8,3,20],['fragole',0,0,100]],
+  steps:['Salta i funghi a fette nel ghee per 5 minuti.','Versa uova e albumi sbattuti e cuoci 3–4 minuti per lato.',{t:'Chiudi il pasto con le fragole.', opt:'fragole'}]},
+ {id:'frittata_zucchine', n:'Frittata di zucchine al forno', meals:['colazione','pranzo','cena'],
+  ing:[['uova',220,110,330],['albume',60,30,200],['zucchine',200,100,350],['olio',10,5,25],['frutti_bosco',0,0,100]],
+  steps:['Grattugia le zucchine e mescolale con uova e albumi sbattuti e un pizzico di sale.','Versa in una teglia unta d’olio e cuoci in forno a 180 °C per 20 minuti.',{t:'Chiudi il pasto con i frutti di bosco.', opt:'frutti_bosco'}]},
+ {id:'tuorli_avocado', n:'Uova strapazzate con tuorlo in più e avocado', meals:['colazione'],
+  ing:[['uova',165,110,275],['tuorlo',17,17,51],['avocado',80,40,150],['ghee',5,3,15],['frutti_bosco',60,50,150]],
+  steps:['Sbatti uova e tuorli e cuocili nel ghee a fuoco basso, mescolando.','Servi con avocado a fette e frutti di bosco.']},
+
+ {id:'tonno_uova', n:'Insalata di tonno e uova', meals:['pranzo','cena'],
+  ing:[['tonno_nat',120,60,240],['uova',110,55,165],['insalata',80,50,200],['pomodori',120,50,300],['olio',12,5,30],['fragole',0,0,100]],
+  steps:['Rassoda le uova in acqua bollente per 9 minuti.','Unisci insalata, pomodori, tonno sgocciolato e uova a spicchi; condisci con olio e sale.',{t:'Chiudi il pasto con le fragole.', opt:'fragole'}]},
+ {id:'pollo_zucchine', n:'Pollo alla piastra con zucchine', meals:['pranzo','cena'],
+  ing:[['pollo',200,120,350],['zucchine',250,100,400],['olio',15,5,30],['frutti_bosco',0,0,100]],
+  steps:['Cuoci il petto di pollo sulla piastra calda, 5–6 minuti per lato.','Salta le zucchine a rondelle in padella con l’olio e sale per 6–8 minuti.',{t:'Chiudi il pasto con i frutti di bosco.', opt:'frutti_bosco'}]},
+ {id:'salmone_broccoli', n:'Salmone al forno con broccoli', meals:['pranzo','cena'],
+  ing:[['salmone',200,120,300],['broccoli',250,100,400],['olio',10,3,30],['limone',10],['fragole',0,0,100]],
+  steps:['Disponi salmone e cimette di broccoli in una teglia; condisci con olio, sale e limone.','Cuoci in forno a 200 °C per 15–18 minuti.',{t:'Chiudi il pasto con le fragole.', opt:'fragole'}]},
+ {id:'bistecca_rucola', n:'Bistecca con rucola e pomodori', meals:['pranzo','cena'],
+  ing:[['manzo',200,120,350],['rucola',60,30,150],['pomodori',200,50,350],['olio',15,5,30],['frutti_bosco',0,0,100]],
+  steps:['Cuoci la bistecca in padella rovente, 3–4 minuti per lato.','Affettala e servila su rucola e pomodori conditi con olio e sale.',{t:'Chiudi il pasto con i frutti di bosco.', opt:'frutti_bosco'}]},
+ {id:'merluzzo_spinaci', n:'Merluzzo in padella con spinaci', meals:['pranzo','cena'],
+  ing:[['merluzzo',250,150,400],['spinaci',250,100,400],['olio',15,5,30],['aglio',3],['fragole',0,0,100]],
+  steps:['Salta gli spinaci con olio e aglio per 3 minuti e mettili da parte.','Nella stessa padella cuoci il merluzzo, 4 minuti per lato.',{t:'Chiudi il pasto con le fragole.', opt:'fragole'}]},
+ {id:'tacchino_limone', n:'Tacchino al limone con insalata', meals:['pranzo','cena'],
+  ing:[['tacchino',200,120,350],['insalata',120,50,250],['olio',15,5,30],['limone',15],['frutti_bosco',0,0,100]],
+  steps:['Cuoci le fettine di tacchino in padella con metà dell’olio, 3 minuti per lato, e sfuma con il limone.','Servi con l’insalata condita con il resto dell’olio.',{t:'Chiudi il pasto con i frutti di bosco.', opt:'frutti_bosco'}]},
+ {id:'hamburger_avocado', n:'Hamburger di manzo con insalata e avocado', meals:['pranzo','cena'],
+  ing:[['macinato',200,120,300],['insalata',80,50,200],['avocado',60,30,150],['pomodori',100,50,250],['olio',5,3,20],['fragole',0,0,100]],
+  steps:['Forma l’hamburger con il macinato e un pizzico di sale e cuocilo in padella, 4–5 minuti per lato.','Servi con insalata, pomodori e avocado a fette; condisci con olio.',{t:'Chiudi il pasto con le fragole.', opt:'fragole'}]},
+ {id:'gamberi_zucchine', n:'Gamberi saltati con zucchine', meals:['pranzo','cena'],
+  ing:[['gamberi',250,150,400],['zucchine',250,100,400],['olio',15,5,30],['aglio',3],['frutti_bosco',0,0,100]],
+  steps:['Salta le zucchine a rondelle con olio e aglio per 5 minuti.','Aggiungi i gamberi e cuoci altri 3–4 minuti.',{t:'Chiudi il pasto con i frutti di bosco.', opt:'frutti_bosco'}]},
+ {id:'sgombro_pomodori', n:'Sgombro al forno con pomodorini', meals:['pranzo','cena'],
+  ing:[['sgombro',200,120,300],['pomodori',250,100,400],['olio',5,3,20],['fragole',0,0,100]],
+  steps:['Metti in una teglia lo sgombro e i pomodorini tagliati a metà con olio e sale.','Cuoci in forno a 200 °C per 15–20 minuti.',{t:'Chiudi il pasto con le fragole.', opt:'fragole'}]},
+ {id:'lonza_cavolfiore', n:'Lonza di maiale con cavolfiore al forno', meals:['pranzo','cena'],
+  ing:[['maiale',200,120,300],['cavolfiore',300,100,400],['olio',15,5,30],['frutti_bosco',0,0,100]],
+  steps:['Disponi in una teglia il cavolfiore a cimette e le fette di lonza; condisci con olio e sale.','Cuoci in forno a 200 °C per 25 minuti.',{t:'Chiudi il pasto con i frutti di bosco.', opt:'frutti_bosco'}]},
+ {id:'tonno_cetrioli', n:'Tonno scottato con cetrioli e rucola', meals:['pranzo','cena'],
+  ing:[['tonno',200,120,300],['cetrioli',200,50,350],['rucola',40,20,100],['olio',15,5,30],['fragole',0,0,100]],
+  steps:['Scotta il tonno in padella rovente, 1–2 minuti per lato.','Servilo con cetrioli e rucola conditi con olio e sale.',{t:'Chiudi il pasto con le fragole.', opt:'fragole'}]},
+ {id:'orata_asparagi', n:'Orata al forno con asparagi', meals:['pranzo','cena'],
+  ing:[['orata',250,150,400],['asparagi',250,100,400],['olio',15,5,30],['limone',10],['frutti_bosco',0,0,100]],
+  steps:['Disponi in una teglia i filetti di orata e gli asparagi con olio, sale e limone.','Cuoci in forno a 200 °C per 15 minuti.',{t:'Chiudi il pasto con i frutti di bosco.', opt:'frutti_bosco'}]},
+ {id:'cosce_cavolini', n:'Cosce di pollo con cavolini di Bruxelles', meals:['pranzo','cena'],
+  ing:[['cosce',250,150,400],['cavolini',250,100,400],['olio',10,3,25],['fragole',0,0,100]],
+  steps:['Metti in una teglia le cosce e i cavolini tagliati a metà con olio e sale.','Cuoci in forno a 200 °C per 35–40 minuti.',{t:'Chiudi il pasto con le fragole.', opt:'fragole'}]},
+ {id:'insalata_pollo', n:'Insalata di pollo, avocado e noci', meals:['pranzo','cena'],
+  ing:[['pollo',180,120,300],['insalata',120,50,250],['avocado',60,30,150],['noci',15,10,30],['olio',10,3,25],['frutti_bosco',0,0,100]],
+  steps:['Cuoci il pollo alla piastra, 5–6 minuti per lato, e taglialo a striscioline.','Unisci insalata, avocado e noci e condisci con olio e sale.',{t:'Chiudi il pasto con i frutti di bosco.', opt:'frutti_bosco'}]},
+ {id:'manzo_funghi', n:'Straccetti di manzo con funghi', meals:['pranzo','cena'],
+  ing:[['manzo',200,120,350],['funghi',250,100,400],['olio',15,5,30],['aglio',3],['fragole',0,0,100]],
+  steps:['Salta i funghi a fette con olio e aglio per 6 minuti.','Aggiungi gli straccetti di manzo e cuoci 2–3 minuti a fuoco vivo.',{t:'Chiudi il pasto con le fragole.', opt:'fragole'}]},
+ {id:'pollo_melanzane', n:'Pollo con melanzane grigliate', meals:['pranzo','cena'],
+  ing:[['pollo',200,120,350],['melanzane',250,100,400],['olio',15,5,30],['frutti_bosco',0,0,100]],
+  steps:['Griglia le melanzane a fette, 3 minuti per lato.','Griglia il pollo, 5–6 minuti per lato, e condisci tutto con olio e sale.',{t:'Chiudi il pasto con i frutti di bosco.', opt:'frutti_bosco'}]},
+ {id:'pollo_peperoni', n:'Pollo con peperoni e cipolla', meals:['pranzo','cena'],
+  ing:[['pollo',200,120,350],['peperoni',250,100,400],['cipolla',50,30,80],['olio',15,5,30],['fragole',0,0,100]],
+  steps:['Salta in padella peperoni e cipolla a striscioline con l’olio per 10 minuti.','Aggiungi il pollo a straccetti e cuoci altri 6–8 minuti.',{t:'Chiudi il pasto con le fragole.', opt:'fragole'}]},
+ {id:'manzo_broccoli', n:'Manzo con broccoli saltati', meals:['pranzo','cena'],
+  ing:[['manzo',200,120,350],['broccoli',300,100,400],['olio',15,5,30],['aglio',3],['frutti_bosco',0,0,100]],
+  steps:['Lessa le cimette di broccoli per 5 minuti e scolale.','Saltale in padella con olio e aglio, poi aggiungi gli straccetti di manzo e cuoci 2–3 minuti.',{t:'Chiudi il pasto con i frutti di bosco.', opt:'frutti_bosco'}]},
+ {id:'gamberi_avocado', n:'Insalata di gamberi, avocado e pomodori', meals:['pranzo','cena'],
+  ing:[['gamberi',200,150,350],['avocado',80,30,150],['pomodori',150,50,300],['rucola',40,20,100],['olio',10,3,25],['limone',10]],
+  steps:['Lessa i gamberi in acqua salata per 3 minuti e scolali.','Unisci avocado e pomodori a cubetti e la rucola; condisci con olio e limone.']},
+ {id:'polpette_tacchino', n:'Polpette di tacchino e zucchine al forno', meals:['pranzo','cena'],
+  ing:[['tacchino',220,150,350],['uova',55],['zucchine',150,80,250],['olio',10,5,25],['fragole',0,0,100]],
+  steps:['Impasta il tacchino tritato con l’uovo, le zucchine grattugiate e sale; forma le polpette.','Disponile in una teglia con un filo d’olio e cuoci in forno a 200 °C per 20 minuti.',{t:'Chiudi il pasto con le fragole.', opt:'fragole'}]},
+ {id:'merluzzo_carote', n:'Merluzzo al vapore con carote e zucchine', meals:['pranzo','cena'],
+  ing:[['merluzzo',250,150,400],['carote',100,50,150],['zucchine',200,100,350],['olio',15,5,30],['frutti_bosco',0,0,100]],
+  steps:['Taglia carote e zucchine a bastoncini e cuocile al vapore per 10 minuti.','Aggiungi il merluzzo nel cestello per gli ultimi 8 minuti e condisci tutto con olio e sale.',{t:'Chiudi il pasto con i frutti di bosco.', opt:'frutti_bosco'}]},
+
+ {id:'pollo_patate', n:'Pollo al forno con patate', meals:['pranzo','cena'],
+  ing:[['pollo',200,120,350],['patate',120,100,150],['insalata',100,50,250],['olio',15,5,30]],
+  steps:['Metti in una teglia il pollo a pezzi e le patate a spicchi con metà dell’olio, sale e rosmarino.','Cuoci in forno a 200 °C per 35 minuti.','Servi con l’insalata condita con il resto dell’olio.']},
+ {id:'salmone_patate', n:'Salmone con patate lesse e spinaci', meals:['pranzo','cena'],
+  ing:[['salmone',180,120,300],['patate',120,100,150],['spinaci',200,100,400],['olio',10,3,25]],
+  steps:['Lessa le patate a cubetti per 15 minuti.','Cuoci il salmone in padella, 4 minuti per lato, poi salta gli spinaci nello stesso fondo con l’olio e servi con le patate.']},
+ {id:'bistecca_patate_dolci', n:'Bistecca con patate dolci al forno', meals:['pranzo','cena'],
+  ing:[['manzo',200,120,350],['patate_dolci',120,100,150],['rucola',60,30,150],['olio',15,5,30]],
+  steps:['Cuoci le patate dolci a cubetti in forno a 200 °C per 25 minuti con metà dell’olio.','Cuoci la bistecca in padella rovente, 3–4 minuti per lato, e servila con la rucola e il resto dell’olio.']}
+];
+
+/* Controllo di sicurezza: nessun ingrediente vietato, massimo 3 passaggi */
+var FORBIDDEN_RE = /formagg|ricotta|parmigian|mozzarell|\bgrana\b|legum|fagiol|\bceci\b|lenticch|pisell|\bsoia\b|tofu|hummus|\blatte\b|yogurt|kefir|\bpanna\b|burro|zuccher|miele|\bpasta\b|\briso\b|\bpane\b|\bgrano\b|farin|avena|\bmais\b|couscous|biscott|gallett|\bmel[ae]\b|\bpesc(a|he)\b|nocciol|nettarin/i;
+RECIPES = RECIPES.filter(function(r){
+  var bad = r.steps.length > 3 || r.ing.some(function(e){ return !ING[e[0]] || FORBIDDEN_RE.test(ING[e[0]].n); });
+  if (bad) console.warn('Ricetta esclusa:', r.n);
+  return !bad;
+});
+var RMAP = {};
+RECIPES.forEach(function(r){ RMAP[r.id] = r; r.tuber = r.ing.some(function(e){ return ING[e[0]].t === 'tubero'; }); });
+
+var MEALS = ['colazione','pranzo','cena'];
+var MEAL_LABEL = {colazione:'Colazione', pranzo:'Pranzo', cena:'Cena'};
+
+var APPROACHES = {
+  keto:     {label:'Tomasi – Chetogenica',       short:'Chetogenica',     tomasi:true,  p:[1.4,1.8], f:[1.5,1.9], c:[20,50], defF:1.6, defC:35, tubers:false},
+  lowcarb:  {label:'Tomasi – Low-carb moderata', short:'Low-carb moderata', tomasi:true, p:[1.4,1.8], f:[0.8,1.0], c:[50,80], defF:1.0, defC:50, tubers:true},
+  veronese: {label:'Veronese',                    short:'Veronese',        tomasi:false, p:[1.6,2.0], f:[1.0,1.45], c:[0,70], defF:1.0, defC:50, tubers:true}
+};
+
+/* =========================================================
+   STATO E SALVATAGGIO
+   ========================================================= */
+var STORE_KEY = 'menuLowCarb.v1';
+var memStore = null, storageOK = true;
+function defaultSettings(){
+  return {weight:92.5, approach:'lowcarb', pesi:false, attivita:false, macros:null, manual:false, split:[30,35,35], email:''};
+}
+var state = {settings:defaultSettings(), overrides:{}, history:[], menu:null};
+
+function loadStore(){
+  var raw = null;
+  try { raw = localStorage.getItem(STORE_KEY); } catch(e){ storageOK = false; }
+  var data = null;
+  if (raw) { try { data = JSON.parse(raw); } catch(e){ data = null; } }
+  if (!data && memStore) data = memStore;
+  if (data) applyData(data, false);
+}
+function persist(){
+  var data = {settings:state.settings, overrides:state.overrides, history:state.history, menu:state.menu};
+  var json = JSON.stringify(data);
+  memStore = JSON.parse(json);
+  try { localStorage.setItem(STORE_KEY, json); storageOK = true; } catch(e){ storageOK = false; }
+  renderStorageNote();
+}
+function renderStorageNote(){
+  $('#storageNote').textContent = storageOK
+    ? 'I dati restano su questo dispositivo, nel browser. Per spostarli o recuperarli usa il backup nella scheda Storico.'
+    : 'Memoria del browser non disponibile: i dati restano solo finché la pagina è aperta. Usa “Esporta backup” nella scheda Storico.';
+}
+
+function num(v, lo, hi){ return typeof v === 'number' && isFinite(v) && v >= lo && v <= hi; }
+function isoOk(s){ return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s); }
+/* Applica dati caricati o importati, validandoli campo per campo */
+function applyData(d, strict){
+  var out = {settings:defaultSettings(), overrides:{}, history:[], menu:null, counts:{h:0,o:0}};
+  var s = d && d.settings;
+  if (s && typeof s === 'object'){
+    if (num(s.weight,30,150)) out.settings.weight = s.weight;
+    if (APPROACHES[s.approach]) out.settings.approach = s.approach;
+    out.settings.pesi = !!s.pesi; out.settings.attivita = !!s.attivita;
+    if (s.macros && num(s.macros.p,0,600) && num(s.macros.f,0,600) && num(s.macros.c,0,600)) out.settings.macros = {p:s.macros.p, f:s.macros.f, c:s.macros.c};
+    out.settings.manual = !!s.manual && !!out.settings.macros;
+    if (Array.isArray(s.split) && s.split.length === 3 && s.split.every(function(x){ return num(x,0,100); })) out.settings.split = s.split.slice();
+    if (typeof s.email === 'string') out.settings.email = s.email.slice(0,200);
+  }
+  if (d && d.overrides && typeof d.overrides === 'object'){
+    Object.keys(d.overrides).forEach(function(id){
+      if (!ING[id]) return; var o = d.overrides[id], c = {};
+      ['kcal','p','f','c','fib'].forEach(function(k){ if (o && num(o[k],0,1000)) c[k] = o[k]; });
+      if (Object.keys(c).length){ out.overrides[id] = c; out.counts.o++; }
+    });
+  }
+  if (d && Array.isArray(d.history)){
+    d.history.forEach(function(h){
+      if (!h || !isoOk(h.date) || !h.actual || !h.targets) return;
+      var keys = ['p','f','c']; if (!keys.every(function(k){ return num(h.actual[k],0,2000) && num(h.targets[k],0,2000); })) return;
+      out.history.push({
+        date:h.date, approach: APPROACHES[h.approach] ? h.approach : 'lowcarb',
+        targets:{p:h.targets.p, f:h.targets.f, c:h.targets.c},
+        actual:{p:h.actual.p, f:h.actual.f, c:h.actual.c, fib: num(h.actual.fib,0,2000)?h.actual.fib:0, kcal: num(h.actual.kcal,0,20000)?h.actual.kcal:0},
+        within: !!h.within,
+        meals: Array.isArray(h.meals) ? h.meals.slice(0,3).map(function(m){ return {meal: MEAL_LABEL[m && m.meal] ? m.meal : 'pranzo', recipeId: String(m && m.recipeId || '').slice(0,60), name: String(m && m.name || '').slice(0,120)}; }) : []
+      });
+    });
+    out.counts.h = out.history.length;
+  }
+  if (d && d.menu && Array.isArray(d.menu.meals) && d.menu.meals.length === 3 && d.menu.meals.every(function(m){ return m && RMAP[m.recipeId] && Array.isArray(m.items); })){
+    var okItems = d.menu.meals.every(function(m){ return m.items.every(function(it){ return it && ING[it.id] && num(it.g,0,2000); }); });
+    if (okItems && d.menu.targets && num(d.menu.targets.p,0,2000) && num(d.menu.targets.f,0,2000) && num(d.menu.targets.c,0,2000)) out.menu = d.menu;
+  }
+  if (strict && !s && !d.history && !d.overrides) throw new Error('formato');
+  state.settings = out.settings; state.overrides = out.overrides; state.history = out.history; state.menu = out.menu;
+  return out.counts;
+}
+
+/* =========================================================
+   UTILITÀ
+   ========================================================= */
+function $(sel){ return document.querySelector(sel); }
+function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function fmt(n, d){ d = d || 0; return Number(n).toLocaleString('it-IT', {minimumFractionDigits:d, maximumFractionDigits:d}); }
+function fmt1(n){ return Number(n).toLocaleString('it-IT', {minimumFractionDigits:0, maximumFractionDigits:1}); }
+function fmtSigned(n, d){ var s = fmt(Math.abs(n), d); return (n > 0.0001 ? '+' : (n < -0.0001 ? '−' : '±')) + s; }
+function parseNum(s){
+  if (typeof s !== 'string') return NaN; s = s.trim().replace(/\s/g,'').replace(',', '.');
+  if (!/^\d+(\.\d+)?$|^\.\d+$/.test(s)) return NaN; return parseFloat(s);
+}
+function pad(n){ return (n < 10 ? '0' : '') + n; }
+function todayISO(){ var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()); }
+function isoAdd(iso, days){ var p = iso.split('-').map(Number); var d = new Date(p[0], p[1]-1, p[2] + days); return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()); }
+function fmtDate(iso){ var p = iso.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
+var toastTimer = null;
+function toast(msg){ var t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 3200); }
+function validEmail(e){ return /^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]{2,}$/.test(e); }
+
+/* =========================================================
+   MACRO: valori consigliati e controlli
+   ========================================================= */
+function ingVals(id){
+  var b = ING[id], o = state.overrides[id] || {};
+  var v = {}; for (var k in b) v[k] = b[k]; for (var k2 in o) v[k2] = o[k2];
+  v.cn = Math.max(0, (v.c || 0) - (v.fib || 0));
+  return v;
+}
+function pesiActive(s){ return APPROACHES[s.approach].tomasi && s.pesi; }
+function attActive(s){ return APPROACHES[s.approach].tubers && s.attivita; }
+function recommended(s){
+  var A = APPROACHES[s.approach], w = s.weight;
+  var p = Math.round(w * (pesiActive(s) ? 2.0 : 1.8));
+  var f = Math.round(w * A.defF); if (A.tomasi && f < 50) f = 50;
+  return {p:p, f:f, c:A.defC};
+}
+function tolOf(T){ return Math.max(0.05 * T, 3); }
+
+function buildCtx(){
+  var s = state.settings, A = APPROACHES[s.approach];
+  var T = [s.macros.p, s.macros.f, s.macros.c];
+  var disp = T.slice();
+  if (A.tomasi && disp[1] < 50) disp[1] = 50;
+  var opt = disp.slice();
+  if (A.tomasi && opt[1] < 52) opt[1] = 52;
+  var sum = s.split[0] + s.split[1] + s.split[2];
+  var split = sum > 0 ? s.split.map(function(x){ return x / sum; }) : [0.3,0.35,0.35];
+  var tubersOn = attActive(s) && T[2] >= 40;
+  var yIds = [];
+  var today = todayISO();
+  var prev = state.history.filter(function(h){ return h.date < today; }).sort(function(a,b){ return a.date < b.date ? 1 : -1; })[0];
+  if (prev) yIds = prev.meals.map(function(m){ return m.recipeId; });
+  return {approach:s.approach, tomasi:A.tomasi, disp:disp, opt:opt, user:T, split:split, tubersOn:tubersOn, yIds:yIds};
+}
+function ctxKey(c){ return JSON.stringify([c.approach, c.disp, c.split.map(function(x){ return Math.round(x*1000); }), c.tubersOn]); }
+
+/* =========================================================
+   MOTORE: ottimizzazione dei grammi (discesa per coordinate con limiti)
+   ========================================================= */
+function buildProblem(rids, ctx){
+  var cst = [[0,0,0],[0,0,0],[0,0,0]], vars = [];
+  rids.forEach(function(rid, j){
+    RMAP[rid].ing.forEach(function(e, k){
+      var I = ingVals(e[0]), a = [I.p/100, I.f/100, I.cn/100];
+      if (e.length < 4){ for (var m = 0; m < 3; m++) cst[j][m] += a[m] * e[1]; }
+      else {
+        var rng = Math.max(1, e[3] - e[2]);
+        vars.push({j:j, k:k, id:e[0], a:a, x:e[1], base:e[1], min:e[2], max:e[3], step:I.s || 10, wr:0.3/(rng*rng), fixed:false, fr:(I.t === 'frutta' && e[0] !== 'limone')});
+      }
+    });
+  });
+  var T = ctx.opt, tol = T.map(tolOf);
+  var wD = tol.map(function(t){ return 20/(t*t); });
+  var wM = tol.map(function(t){ return 2/(4*t*t); });
+  var tm = [0,1,2].map(function(j){ return T.map(function(v){ return v * ctx.split[j]; }); });
+  return {rids:rids, cst:cst, vars:vars, T:T, tm:tm, wD:wD, wM:wM, D:null, M:null};
+}
+/* Poca frutta: oltre FRUIT_CAP grammi al giorno la penalità cresce rapidamente */
+var FRUIT_CAP = 300, FRUIT_W = 0.05;
+function solve(P, passes){
+  var cst = P.cst, vars = P.vars, T = P.T, tm = P.tm, wD = P.wD, wM = P.wM;
+  var D = [0,0,0], M = [cst[0].slice(), cst[1].slice(), cst[2].slice()], i, m, v;
+  for (i = 0; i < vars.length; i++){ v = vars[i]; for (m = 0; m < 3; m++) M[v.j][m] += v.a[m] * v.x; }
+  for (var j = 0; j < 3; j++) for (m = 0; m < 3; m++) D[m] += M[j][m];
+  var FR = 0; for (i = 0; i < vars.length; i++) if (vars[i].fr) FR += vars[i].x;
+  for (var it = 0; it < passes; it++){
+    var mc = 0;
+    for (i = 0; i < vars.length; i++){
+      v = vars[i]; if (v.fixed) continue;
+      var g = v.wr * (v.x - v.base), h = v.wr, Mj = M[v.j], tj = tm[v.j];
+      if (v.fr && FR > FRUIT_CAP){ g += FRUIT_W * (FR - FRUIT_CAP); h += FRUIT_W; }
+      for (m = 0; m < 3; m++){
+        var am = v.a[m]; if (am === 0) continue;
+        g += am * (wD[m] * (D[m] - T[m]) + wM[m] * (Mj[m] - tj[m]));
+        h += am * am * (wD[m] + wM[m]);
+      }
+      var nx = v.x - g / h;
+      if (nx < v.min) nx = v.min; else if (nx > v.max) nx = v.max;
+      var dx = nx - v.x;
+      if (dx !== 0){
+        for (m = 0; m < 3; m++){ var d = v.a[m] * dx; Mj[m] += d; D[m] += d; }
+        if (v.fr) FR += dx;
+        v.x = nx; if (Math.abs(dx) > mc) mc = Math.abs(dx);
+      }
+    }
+    if (mc < 0.02) break;
+  }
+  P.D = D; P.M = M; return P;
+}
+function objective(P){
+  var o = 0, m, j;
+  for (m = 0; m < 3; m++){ var dd = P.D[m] - P.T[m]; o += P.wD[m] * dd * dd; }
+  for (j = 0; j < 3; j++) for (m = 0; m < 3; m++){ var dm = P.M[j][m] - P.tm[j][m]; o += P.wM[m] * dm * dm; }
+  var fr = 0;
+  P.vars.forEach(function(v){ var dr = v.x - v.base; o += v.wr * dr * dr; if (v.fr) fr += v.x; });
+  if (fr > FRUIT_CAP) o += 0.5 * FRUIT_W * (fr - FRUIT_CAP) * (fr - FRUIT_CAP);
+  return o;
+}
+function roundIn(x, s, mn, mx){
+  var lo = Math.ceil(mn / s - 1e-9) * s, hi = Math.floor(mx / s + 1e-9) * s;
+  if (lo > hi) return Math.min(mx, Math.max(mn, Math.round(x)));
+  return Math.min(hi, Math.max(lo, Math.round(x / s) * s));
+}
+/* Ottimizza, poi arrotonda per gruppi (uova a unità, carne 5 g, verdure 10 g, grassi 1 g) ri-ottimizzando il resto */
+function fullSolve(P){
+  solve(P, 400);
+  var steps = [];
+  P.vars.forEach(function(v){ if (steps.indexOf(v.step) < 0) steps.push(v.step); });
+  steps.sort(function(a,b){ return b - a; });
+  steps.forEach(function(s){
+    var group = P.vars.filter(function(v){ return !v.fixed && v.step === s; });
+    if (s >= 17){
+      group.forEach(function(v){
+        var lo = Math.max(Math.ceil(v.min / s - 1e-9) * s, Math.floor(v.x / s) * s);
+        var hi = Math.min(Math.floor(v.max / s + 1e-9) * s, Math.ceil(v.x / s) * s);
+        var cands = lo === hi ? [lo] : [lo, hi], best = null;
+        var snap = P.vars.map(function(u){ return u.x; });
+        cands.forEach(function(cv){
+          P.vars.forEach(function(u, idx){ u.x = snap[idx]; });
+          v.x = cv; v.fixed = true; solve(P, 150);
+          var o = objective(P);
+          if (!best || o < best.o) best = {o:o, cv:cv};
+          v.fixed = false;
+        });
+        P.vars.forEach(function(u, idx){ u.x = snap[idx]; });
+        v.x = best.cv; v.fixed = true; solve(P, 150);
+      });
+    } else {
+      group.forEach(function(v){ v.x = roundIn(v.x, s, v.min, v.max); v.fixed = true; });
+      solve(P, 250);
+    }
+  });
+  solve(P, 1);
+  return P;
+}
+function assess(D, M, ctx){
+  var tol = ctx.disp.map(tolOf), en = 0;
+  for (var m = 0; m < 3; m++) en = Math.max(en, Math.abs(D[m] - ctx.disp[m]) / tol[m]);
+  if (ctx.tomasi && D[1] < 50) en = Math.max(en, 1 + (50 - D[1]) / 3);
+  var me = 0;
+  for (var j = 0; j < 3; j++) for (m = 0; m < 3; m++) me += Math.abs(M[j][m] - ctx.disp[m] * ctx.split[j]) / (3 * tol[m]);
+  return {errNorm:en, mealErr:me / 9};
+}
+function scoreOf(rids, a, ctx, jit){
+  var steps = 0, yHits = 0, tuber = false;
+  rids.forEach(function(id){ var r = RMAP[id]; steps += baseSteps(r); if (ctx.yIds.indexOf(id) >= 0) yHits++; if (r.tuber) tuber = true; });
+  var base = a.errNorm > 1 ? 50 + 10 * a.errNorm : 1.5 * a.errNorm;
+  return base + 0.25 * steps + 1.5 * yHits + 0.8 * a.mealErr + jit + (ctx.tubersOn && tuber ? -1.5 : 0);
+}
+function baseSteps(r){ return r.steps.filter(function(s){ return typeof s === 'string'; }).length; }
+function stepText(s){ return typeof s === 'string' ? s : s.t; }
+function visibleSteps(r, items){
+  return r.steps.filter(function(s){
+    if (typeof s === 'string') return true;
+    return items.some(function(it){ return it.id === s.opt && it.g > 0; });
+  }).map(stepText);
+}
+function recipeAllowed(r, ctx){ return !r.tuber || ctx.tubersOn; }
+function candidatesFor(j, ctx){ return RECIPES.filter(function(r){ return r.meals.indexOf(MEALS[j]) >= 0 && recipeAllowed(r, ctx); }); }
+
+function menuFromProblem(P, ctx){
+  var meals = P.rids.map(function(rid, j){
+    var r = RMAP[rid];
+    var items = r.ing.map(function(e, k){
+      var v = null; for (var i = 0; i < P.vars.length; i++) if (P.vars[i].j === j && P.vars[i].k === k){ v = P.vars[i]; break; }
+      return {id:e[0], g: v ? Math.round(v.x) : e[1], fixed: !v};
+    });
+    return {recipeId:rid, items:items};
+  });
+  return {created:Date.now(), approach:ctx.approach, targets:{p:ctx.disp[0], f:ctx.disp[1], c:ctx.disp[2]}, userTargets:{p:ctx.user[0], f:ctx.user[1], c:ctx.user[2]},
+          split:ctx.split, tubersOn:ctx.tubersOn, key:ctxKey(ctx), meals:meals, tried:[[],[],[]], ctx:ctx};
+}
+
+function generateMenu(ctx){
+  var c = [0,1,2].map(function(j){ return candidatesFor(j, ctx); });
+  var screened = [];
+  for (var a = 0; a < c[0].length; a++) for (var b = 0; b < c[1].length; b++){
+    if (c[1][b] === c[0][a]) continue;
+    for (var d = 0; d < c[2].length; d++){
+      if (c[2][d] === c[0][a] || c[2][d] === c[1][b]) continue;
+      var rids = [c[0][a].id, c[1][b].id, c[2][d].id];
+      var P = solve(buildProblem(rids, ctx), 60);
+      var jit = Math.random() * 1.2;
+      screened.push({rids:rids, jit:jit, s:scoreOf(rids, assess(P.D, P.M, ctx), ctx, jit)});
+    }
+  }
+  screened.sort(function(x, y){ return x.s - y.s; });
+  var best = null;
+  screened.slice(0, 30).forEach(function(sc){
+    var P = fullSolve(buildProblem(sc.rids, ctx));
+    var s = scoreOf(sc.rids, assess(P.D, P.M, ctx), ctx, sc.jit);
+    if (!best || s < best.s) best = {s:s, P:P};
+  });
+  return best ? menuFromProblem(best.P, ctx) : null;
+}
+
+function swapMeal(j){
+  var menu = state.menu; if (!menu) return null;
+  var ctx = menu.ctx || buildCtx();
+  var cur = menu.meals.map(function(m){ return m.recipeId; });
+  var tried = menu.tried || [[],[],[]];
+  if (tried[j].indexOf(cur[j]) < 0) tried[j].push(cur[j]);
+  var pick = function(){ return candidatesFor(j, ctx).filter(function(r){ return cur.indexOf(r.id) < 0 && tried[j].indexOf(r.id) < 0; }); };
+  var cands = pick();
+  if (!cands.length){ tried[j] = [cur[j]]; cands = pick(); }
+  if (!cands.length) return null;
+  var evalList = function(list){
+    var best = null;
+    list.forEach(function(r){
+      var rids = cur.slice(); rids[j] = r.id;
+      var P = fullSolve(buildProblem(rids, ctx)), a = assess(P.D, P.M, ctx);
+      var s = scoreOf(rids, a, ctx, Math.random() * 0.6);
+      if (!best || s < best.s) best = {s:s, P:P, en:a.errNorm, id:r.id};
+    });
+    return best;
+  };
+  var best = evalList(cands);
+  if (best.en > 1){
+    /* nessuna alternativa nuova entro tolleranza: riconsidera anche i piatti già proposti */
+    var others = candidatesFor(j, ctx).filter(function(r){ return cur.indexOf(r.id) < 0 && cands.indexOf(r) < 0; });
+    var b2 = others.length ? evalList(others) : null;
+    if (b2 && b2.en <= 1){ best = b2; tried[j] = [cur[j]]; }
+  }
+  var nm = menuFromProblem(best.P, ctx);
+  nm.tried = tried; nm.created = menu.created;
+  return nm;
+}
+
+/* Totali reali del menù con i valori nutrizionali correnti */
+function menuTotals(menu){
+  var day = {p:0,f:0,c:0,fib:0}, meals = [];
+  menu.meals.forEach(function(ml){
+    var t = {p:0,f:0,c:0,fib:0};
+    ml.items.forEach(function(it){ var I = ingVals(it.id), g = it.g / 100; t.p += I.p*g; t.f += I.f*g; t.c += I.cn*g; t.fib += (I.fib||0)*g; });
+    t.kcal = 4*t.p + 4*t.c + 9*t.f;
+    meals.push(t); day.p += t.p; day.f += t.f; day.c += t.c; day.fib += t.fib;
+  });
+  day.kcal = 4*day.p + 4*day.c + 9*day.f;
+  return {day:day, meals:meals};
+}
+function statusOf(menu, tot){
+  var tomasi = APPROACHES[menu.approach].tomasi;
+  return ['p','f','c'].map(function(k){
+    var T = menu.targets[k], A = tot.day[k], dev = A - T, tol = tolOf(T);
+    var ok = Math.abs(dev) <= tol + 1e-9; var floor = false;
+    if (k === 'f' && tomasi && A < 50){ ok = false; floor = true; }
+    return {k:k, target:T, act:A, dev:dev, pct: T > 0 ? dev / T * 100 : 0, tol:tol, ok:ok, floor:floor};
+  });
+}
+
+/* =========================================================
+   LISTA DELLA SPESA
+   ========================================================= */
+function shoppingData(menu){
+  var sum = {};
+  menu.meals.forEach(function(m){ m.items.forEach(function(it){ sum[it.id] = (sum[it.id] || 0) + it.g; }); });
+  var groups = [];
+  CAT_ORDER.forEach(function(cat){
+    var items = Object.keys(sum).filter(function(id){ return ING[id].cat === cat && sum[id] > 0; })
+      .sort(function(a, b){ return sum[b] - sum[a]; })
+      .map(function(id){
+        var I = ING[id], g = Math.round(sum[id]), extra = '';
+        if (I.unit){ var n = Math.round(g / I.unit); extra = ' (' + n + ' ' + (n === 1 ? I.uN[0] : I.uN[1]) + ')'; }
+        return {id:id, g:g, name:I.n, line:'- ' + g + ' g ' + I.n + extra, extra:extra};
+      });
+    if (items.length) groups.push({cat:cat, label:CATS[cat], items:items});
+  });
+  return groups;
+}
+function shoppingText(menu, dateStr){
+  var lines = ['Lista della spesa – ' + dateStr, ''];
+  shoppingData(menu).forEach(function(g, i){
+    if (i) lines.push('');
+    lines.push(g.label.toUpperCase());
+    g.items.forEach(function(it){ lines.push(it.line); });
+  });
+  return lines.join('\r\n');
+}
+var MAILTO_MAX = 1800;
+function mailtoHref(text, dateStr, email){
+  var to = (email && validEmail(email.trim())) ? encodeURIComponent(email.trim()).replace(/%40/g, '@') : '';
+  return 'mailto:' + to + '?subject=' + encodeURIComponent('Lista della spesa – ' + dateStr) + '&body=' + encodeURIComponent(text);
+}
+
+/* =========================================================
+   INTERFACCIA: impostazioni
+   ========================================================= */
+var ui = {tab:'oggi', shopOpen:false, filter:'tutte', saveDate:todayISO()};
+
+function rangeTxt(lo, hi, w){ return fmt1(lo) + '–' + fmt1(hi) + ' g/kg (' + Math.round(lo*w) + '–' + Math.round(hi*w) + ' g)'; }
+function renderRefs(){
+  var s = state.settings, A = APPROACHES[s.approach], w = s.weight, wOk = num(w,30,150);
+  var gk = function(v){ return wOk && isFinite(v) ? ' · ora ' + fmt(v / w, 2) + ' g/kg' : ''; };
+  var pTxt = wOk ? 'Intervallo: ' + rangeTxt(A.p[0], A.p[1], w) : 'Intervallo: ' + fmt1(A.p[0]) + '–' + fmt1(A.p[1]) + ' g/kg';
+  if (A.tomasi) pTxt += '; con i pesi fino a circa 2 g/kg' + (wOk ? ' (' + Math.round(2*w) + ' g)' : '');
+  $('#refP').textContent = pTxt + gk(s.macros.p);
+  var fTxt = wOk ? 'Intervallo: ' + rangeTxt(A.f[0], A.f[1], w) : 'Intervallo: ' + fmt1(A.f[0]) + '–' + fmt1(A.f[1]) + ' g/kg';
+  if (A.tomasi) fTxt += ' · mai sotto 50 g';
+  $('#refF').textContent = fTxt + gk(s.macros.f);
+  var cTxt = s.approach === 'keto' ? 'Intervallo: 20–50 g al giorno (quota fissa, non per kg)'
+          : s.approach === 'lowcarb' ? 'Intervallo: 50–80 g al giorno, da verdure non amidacee e poca frutta'
+          : 'Intervallo: sotto i 50–70 g al giorno, da verdure fibrose e poca frutta';
+  $('#refC').textContent = cTxt;
+  var m = s.macros, kcal = 4*m.p + 4*m.c + 9*m.f;
+  $('#kcalInfo').textContent = 'Solo informativo: circa ' + fmt(Math.round(kcal/10)*10) + ' kcal (4 kcal/g per proteine e carboidrati netti, 9 kcal/g per i grassi). Il calcolo non si basa sulle calorie.';
+  var tp = 4*m.p, tf = 9*m.f, tot = tp + tf + 4*m.c || 1;
+  $('#logo').style.background = 'conic-gradient(var(--mp) 0 ' + (tp/tot*100) + '%, var(--mf) 0 ' + ((tp+tf)/tot*100) + '%, var(--mc) 0)';
+  var sum = s.split[0] + s.split[1] + s.split[2];
+  $('#splitInfo').textContent = 'Totale: ' + fmt1(sum) + '%' + (Math.abs(sum - 100) > 0.01 ? ' — le quote verranno riproporzionate a 100%.' : '');
+  $('#settingsSummary').textContent = (wOk ? fmt1(w) + ' kg · ' : '') + A.short + ' · P ' + fmt(m.p) + ' · G ' + fmt(m.f) + ' · C ' + fmt(m.c);
+}
+function renderWarnings(){
+  var s = state.settings, A = APPROACHES[s.approach], w = s.weight, out = [];
+  var m = s.macros;
+  if (num(w,30,150)){
+    if (m.p < A.p[0]*w - 0.5 || m.p > (A.tomasi ? 2.0 : A.p[1])*w + 0.5) out.push(['warn','Proteine fuori dall’intervallo dell’approccio (' + Math.round(A.p[0]*w) + '–' + Math.round((A.tomasi?2.0:A.p[1])*w) + ' g). Puoi procedere lo stesso.']);
+    if (m.f > A.f[1]*w + 0.5 || (m.f < A.f[0]*w - 0.5 && !(A.tomasi && m.f < 50))) out.push(['warn','Grassi fuori dall’intervallo dell’approccio (' + Math.round(A.f[0]*w) + '–' + Math.round(A.f[1]*w) + ' g).']);
+  }
+  if (A.tomasi && m.f < 50) out.push(['warn','Grassi sotto 50 g: con l’approccio Tomasi non si scende sotto 50 g al giorno. Il menù userà almeno 50 g.']);
+  if (s.approach === 'keto' && (m.c > 50 || m.c < 20)) out.push(['warn','Carboidrati netti fuori dall’intervallo chetogenico (20–50 g).']);
+  if (s.approach === 'lowcarb' && (m.c < 50 || m.c > 80)) out.push(['warn','Carboidrati netti fuori dall’intervallo low-carb moderata (50–80 g).']);
+  if (s.approach === 'veronese' && m.c > 70) out.push(['warn','Carboidrati netti sopra 70 g: oltre il limite indicato da Veronese.']);
+  if (attActive(s) && m.c < 40) out.push(['warn','Con meno di 40 g di carboidrati netti le patate non trovano spazio: il menù resterà senza tuberi.']);
+  var sum = s.split[0] + s.split[1] + s.split[2];
+  if (Math.abs(sum - 100) > 0.01) out.push(['warn','La ripartizione tra i pasti somma ' + fmt1(sum) + '%: verrà riproporzionata a 100%.']);
+  if (s.email && !validEmail(s.email.trim())) out.push(['warn','L’indirizzo email non sembra valido: la mail si aprirà con il destinatario vuoto.']);
+  $('#warnings').innerHTML = out.map(function(a){ return '<p class="alert ' + a[0] + '">' + esc(a[1]) + '</p>'; }).join('');
+}
+function syncSettingsUI(){
+  var s = state.settings, A = APPROACHES[s.approach];
+  $('#weight').value = fmt1(s.weight);
+  document.querySelectorAll('input[name="approach"]').forEach(function(r){ r.checked = r.value === s.approach; });
+  $('#pesi').checked = s.pesi && A.tomasi; $('#pesi').disabled = !A.tomasi;
+  $('#pesiRow').classList.toggle('disabled', !A.tomasi);
+  $('#pesiHint').textContent = A.tomasi ? 'Porta le proteine a circa 2 g/kg' : 'Disponibile solo con gli approcci Tomasi';
+  $('#attivita').checked = s.attivita && A.tubers; $('#attivita').disabled = !A.tubers;
+  $('#attRow').classList.toggle('disabled', !A.tubers);
+  $('#attHint').textContent = A.tubers ? 'Abilita i tuberi (patate 100–150 g) se i carboidrati lo consentono' : 'Nella chetogenica i tuberi non sono previsti';
+  $('#mP').value = fmt1(s.macros.p); $('#mF').value = fmt1(s.macros.f); $('#mC').value = fmt1(s.macros.c);
+  ['#mP','#mF','#mC'].forEach(function(id){ $(id).classList.remove('invalid'); });
+  $('#manualTag').hidden = !s.manual;
+  $('#sp0').value = fmt1(s.split[0]); $('#sp1').value = fmt1(s.split[1]); $('#sp2').value = fmt1(s.split[2]);
+  $('#email').value = s.email || '';
+  renderRefs(); renderWarnings();
+}
+function recalcMacros(){ state.settings.macros = recommended(state.settings); state.settings.manual = false; }
+function weightError(){
+  var w = parseNum($('#weight').value);
+  if ($('#weight').value.trim() === '') return 'Inserisci il peso ideale in kg.';
+  if (!isFinite(w)) return 'Scrivi un numero, per esempio 92,5.';
+  if (w < 30 || w > 150) return 'Il peso deve essere tra 30 e 150 kg.';
+  return null;
+}
+function onWeightInput(){
+  var err = weightError(), el = $('#weight');
+  el.classList.toggle('invalid', !!err);
+  $('#weightErr').hidden = !err; $('#weightErr').textContent = err || '';
+  if (!err){ state.settings.weight = parseNum(el.value); recalcMacros(); syncMacroFieldsOnly(); persist(); markStale(); }
+}
+function syncMacroFieldsOnly(){
+  var s = state.settings;
+  if (document.activeElement !== $('#mP')) $('#mP').value = fmt1(s.macros.p);
+  if (document.activeElement !== $('#mF')) $('#mF').value = fmt1(s.macros.f);
+  if (document.activeElement !== $('#mC')) $('#mC').value = fmt1(s.macros.c);
+  $('#manualTag').hidden = !s.manual;
+  renderRefs(); renderWarnings();
+}
+function bindSettings(){
+  $('#weight').addEventListener('input', onWeightInput);
+  $('#weight').addEventListener('blur', function(){ if (!weightError()) $('#weight').value = fmt1(state.settings.weight); });
+  document.querySelectorAll('input[name="approach"]').forEach(function(r){
+    r.addEventListener('change', function(){ if (r.checked){ state.settings.approach = r.value; recalcMacros(); syncSettingsUI(); persist(); markStale(); } });
+  });
+  $('#pesi').addEventListener('change', function(){ state.settings.pesi = $('#pesi').checked; recalcMacros(); syncSettingsUI(); persist(); markStale(); });
+  $('#attivita').addEventListener('change', function(){ state.settings.attivita = $('#attivita').checked; renderWarnings(); persist(); markStale(); });
+  [['#mP','p'],['#mF','f'],['#mC','c']].forEach(function(pair){
+    var el = $(pair[0]);
+    el.addEventListener('input', function(){
+      var v = parseNum(el.value), ok = isFinite(v) && v >= 0 && v <= 600 && (pair[1] === 'c' || v > 0);
+      el.classList.toggle('invalid', !ok);
+      if (ok){ state.settings.macros[pair[1]] = v; state.settings.manual = true; $('#manualTag').hidden = false; renderRefs(); renderWarnings(); persist(); markStale(); }
+    });
+    el.addEventListener('blur', function(){ if (!el.classList.contains('invalid')) el.value = fmt1(state.settings.macros[pair[1]]); });
+  });
+  $('#resetMacros').addEventListener('click', function(){ if (weightError()) return; recalcMacros(); syncSettingsUI(); persist(); markStale(); toast('Valori consigliati ripristinati.'); });
+  ['#sp0','#sp1','#sp2'].forEach(function(id, i){
+    $(id).addEventListener('input', function(){
+      var v = parseNum($(id).value), ok = isFinite(v) && v >= 0 && v <= 100;
+      $(id).classList.toggle('invalid', !ok);
+      if (ok){ state.settings.split[i] = v; renderRefs(); renderWarnings(); persist(); markStale(); }
+    });
+  });
+  $('#email').addEventListener('input', function(){ state.settings.email = $('#email').value; renderWarnings(); persist(); refreshMailLink(); });
+}
+
+/* =========================================================
+   INTERFACCIA: menù del giorno
+   ========================================================= */
+function markStale(){ var el = $('#staleNote'); if (el && state.menu) el.hidden = ctxKeySafe() === state.menu.key; }
+function ctxKeySafe(){ try { return ctxKey(buildCtx()); } catch(e){ return ''; } }
+
+function onGenerate(){
+  var err = weightError();
+  if (err){
+    $('#settingsBox').open = true; $('#weight').classList.add('invalid');
+    $('#weightErr').hidden = false; $('#weightErr').textContent = err;
+    $('#weight').focus(); toast('Controlla il peso ideale prima di generare il menù.'); return;
+  }
+  var bad = ['#mP','#mF','#mC','#sp0','#sp1','#sp2'].filter(function(id){ return $(id).classList.contains('invalid'); });
+  var s = state.settings;
+  if (bad.length || s.split[0] + s.split[1] + s.split[2] <= 0){
+    $('#settingsBox').open = true; if (bad.length){ if (bad[0].indexOf('sp') >= 0) $('#moreBox').open = true; $(bad[0]).focus(); }
+    toast('Correggi i campi evidenziati in rosso.'); return;
+  }
+  var btn = $('#genBtn'); btn.disabled = true; btn.textContent = 'Calcolo in corso…';
+  setTimeout(function(){
+    var menu = generateMenu(buildCtx());
+    btn.disabled = false; btn.textContent = 'Genera menù';
+    if (!menu){ toast('Nessuna ricetta disponibile con queste impostazioni.'); return; }
+    state.menu = menu; ui.shopOpen = false; persist(); renderResults();
+    $('#settingsBox').open = false;
+    var r = $('#results'); if (r.scrollIntoView) r.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block:'start'});
+  }, 30);
+}
+
+var MAC = {p:{label:'Proteine', v:'--mp'}, f:{label:'Grassi', v:'--mf'}, c:{label:'Carboidrati netti', v:'--mc'}};
+function renderResults(){
+  var box = $('#results'), menu = state.menu;
+  if (!menu){ box.innerHTML = '<div class="card empty">Premi “Genera menù” per comporre la giornata.</div>'; return; }
+  var tot = menuTotals(menu), st = statusOf(menu, tot), allOk = st.every(function(x){ return x.ok; });
+  var A = APPROACHES[menu.approach];
+  var html = '';
+  html += '<p class="alert warn" id="staleNote" hidden>Hai cambiato le impostazioni: premi “Genera menù” per aggiornare il menù.</p>';
+  /* riepilogo */
+  html += '<section class="card" aria-labelledby="sumTitle"><div class="summary-head"><div><p class="eyebrow">' + esc(A.label) + (menu.tubersOn ? ' · giorno di attività' : '') + '</p><h2 id="sumTitle">Obiettivo e reale</h2></div>';
+  html += allOk ? '<span class="pill ok">Entro tolleranza</span>' : '<span class="pill bad">Fuori tolleranza</span>';
+  html += '</div><div class="bars">';
+  st.forEach(function(x){
+    var max = Math.max(x.target + x.tol, x.act) * 1.12 || 1;
+    var pc = function(v){ return Math.max(0, Math.min(100, v / max * 100)); };
+    html += '<div class="barrow" style="--m:var(' + MAC[x.k].v + ')"><div class="barlabel"><b><span class="dot"></span>' + MAC[x.k].label + '</b>' +
+      '<span class="vals"><b>' + fmt(x.act) + ' g</b> <span class="muted">/ ' + fmt(x.target) + ' g</span></span></div>' +
+      '<div class="bar" role="img" aria-label="' + MAC[x.k].label + ': ' + fmt(x.act) + ' grammi su ' + fmt(x.target) + '">' +
+      '<span class="band" style="left:' + pc(x.target - x.tol) + '%;width:' + (pc(x.target + x.tol) - pc(x.target - x.tol)) + '%"></span>' +
+      '<span class="fill" style="width:' + pc(x.act) + '%"></span><span class="mark" style="left:' + pc(x.target) + '%"></span></div>' +
+      '<span class="dev ' + (x.ok ? 'ok' : 'bad') + '">Scarto ' + fmtSigned(x.dev, 1) + ' g (' + fmtSigned(x.pct, 1) + '%) · tolleranza ±' + fmt1(x.tol) + ' g' +
+      (x.floor ? ' · sotto il minimo di 50 g' : '') + (x.ok ? '' : ' · fuori tolleranza') + '</span></div>';
+  });
+  html += '</div>';
+  if (!allOk){
+    var bads = st.filter(function(x){ return !x.ok; }).map(function(x){ return MAC[x.k].label + ' ' + fmtSigned(x.dev, 0) + ' g (' + fmtSigned(x.pct, 1) + '%)'; });
+    html += '<p class="alert bad" style="margin-top:12px">Miglior menù trovato con le ricette disponibili. Scarta su: ' + esc(bads.join(', ')) + '. Prova “Genera menù” di nuovo, cambia un piatto o rivedi i macro.</p>';
+  }
+  if (menu.userTargets && menu.userTargets.f < menu.targets.f) html += '<p class="note" style="margin-top:10px">Obiettivo grassi portato a ' + fmt(menu.targets.f) + ' g (minimo Tomasi).</p>';
+  html += '<div class="extras"><span>Fibre <b>' + fmt(tot.day.fib) + ' g</b></span><span>Energia stimata <b>' + fmt(Math.round(tot.day.kcal/10)*10) + ' kcal</b> (solo informativa)</span></div></section>';
+
+  /* pasti */
+  menu.meals.forEach(function(ml, j){
+    var r = RMAP[ml.recipeId], t = tot.meals[j], vs = visibleSteps(r, ml.items);
+    var tg = {p:menu.targets.p*menu.split[j], f:menu.targets.f*menu.split[j], c:menu.targets.c*menu.split[j]};
+    html += '<article class="card meal" aria-labelledby="mt' + j + '"><div class="meal-head"><div><p class="eyebrow">' + MEAL_LABEL[MEALS[j]] + ' · ' + fmt(menu.split[j]*100) + '% del giorno</p><h3 id="mt' + j + '">' + esc(r.n) + '</h3></div>' +
+      '<span class="chip">' + vs.length + (vs.length === 1 ? ' passaggio' : ' passaggi') + '</span></div>';
+    html += '<ul class="ings">';
+    ml.items.forEach(function(it){
+      var I = ING[it.id], extra = '';
+      if (I.unit){ var n = Math.round(it.g / I.unit); extra = '<small>' + n + ' ' + (n === 1 ? I.uN[0] : I.uN[1]) + '</small>'; }
+      else if (I.approx && it.g > 0){ var n2 = Math.max(1, Math.round(it.g / I.approx)); extra = '<small>circa ' + n2 + ' ' + (n2 === 1 ? I.uN[0] : I.uN[1]) + '</small>'; }
+      if (it.g <= 0) return;
+      html += '<li><span>' + esc(I.n) + (I.t === 'tubero' ? ' <span class="chip tuber">tubero</span>' : '') + '</span><span class="g">' + fmt(it.g) + ' g' + extra + '</span></li>';
+    });
+    html += '</ul><ol class="steps">' + vs.map(function(s){ return '<li>' + esc(s) + '</li>'; }).join('') + '</ol>';
+    html += '<div class="mmac"><span style="--m:var(--mp)"><i></i>P <b>' + fmt(t.p) + '</b>/' + fmt(tg.p) + ' g</span><span style="--m:var(--mf)"><i></i>G <b>' + fmt(t.f) + '</b>/' + fmt(tg.f) + ' g</span><span style="--m:var(--mc)"><i></i>C netti <b>' + fmt(t.c) + '</b>/' + fmt(tg.c) + ' g</span><span>' + fmt(Math.round(t.kcal/10)*10) + ' kcal</span></div>';
+    html += '<button type="button" class="btn" data-swap="' + j + '" id="swap' + j + '">Cambia piatto</button></article>';
+  });
+
+  /* azioni */
+  html += '<section class="card actions" aria-label="Salva e lista della spesa">' +
+    '<label for="saveDate" style="font-weight:650">Data della giornata da salvare</label><div class="saverow"><input class="text" type="date" id="saveDate" value="' + esc(ui.saveDate) + '">' +
+    '<button type="button" class="btn primary grow" id="saveBtn">Salva giornata</button></div>' +
+    '<button type="button" class="btn" id="shopBtn" aria-expanded="' + (ui.shopOpen ? 'true' : 'false') + '">' + (ui.shopOpen ? 'Nascondi lista della spesa' : 'Lista della spesa') + '</button>' +
+    '<div id="shopPanel"' + (ui.shopOpen ? '' : ' hidden') + '></div></section>';
+  box.innerHTML = html;
+  markStale();
+  if (ui.shopOpen) renderShop();
+  box.querySelectorAll('[data-swap]').forEach(function(b){ b.addEventListener('click', function(){ onSwap(+b.getAttribute('data-swap')); }); });
+  $('#saveBtn').addEventListener('click', onSave);
+  $('#saveDate').addEventListener('change', function(){ if (isoOk($('#saveDate').value)) ui.saveDate = $('#saveDate').value; if (ui.shopOpen) renderShop(); });
+  $('#shopBtn').addEventListener('click', function(){ ui.shopOpen = !ui.shopOpen; renderResults(); if (ui.shopOpen){ var p = $('#shopPanel'); if (p && p.scrollIntoView) p.scrollIntoView({block:'nearest'}); } });
+}
+function onSwap(j){
+  var b = $('#swap' + j); if (b){ b.disabled = true; b.textContent = 'Cerco un’alternativa…'; }
+  setTimeout(function(){
+    var nm = swapMeal(j);
+    if (!nm){ toast('Nessuna alternativa compatibile per questo pasto.'); renderResults(); return; }
+    state.menu = nm; persist(); renderResults();
+    toast(MEAL_LABEL[MEALS[j]] + ': ' + RMAP[nm.meals[j].recipeId].n + '. Quantità del giorno ricalcolate.');
+    var nb = $('#swap' + j); if (nb) nb.focus({preventScroll:true});
+  }, 20);
+}
+function onSave(){
+  var menu = state.menu; if (!menu) return;
+  var date = isoOk($('#saveDate').value) ? $('#saveDate').value : todayISO();
+  var tot = menuTotals(menu), st = statusOf(menu, tot);
+  var entry = {date:date, approach:menu.approach, targets:{p:menu.targets.p, f:menu.targets.f, c:menu.targets.c},
+    actual:{p:+tot.day.p.toFixed(1), f:+tot.day.f.toFixed(1), c:+tot.day.c.toFixed(1), fib:+tot.day.fib.toFixed(1), kcal:Math.round(tot.day.kcal)},
+    within: st.every(function(x){ return x.ok; }),
+    meals: menu.meals.map(function(m, j){ return {meal:MEALS[j], recipeId:m.recipeId, name:RMAP[m.recipeId].n}; })};
+  var existed = state.history.some(function(h){ return h.date === date; });
+  state.history = state.history.filter(function(h){ return h.date !== date; });
+  state.history.push(entry);
+  state.history.sort(function(a, b){ return a.date < b.date ? 1 : -1; });
+  persist(); renderHistory();
+  toast('Giornata del ' + fmtDate(date) + (existed ? ' aggiornata.' : ' salvata nello storico.'));
+}
+
+function renderShop(){
+  var p = $('#shopPanel'), menu = state.menu; if (!p || !menu) return;
+  var dateStr = fmtDate(isoOk(ui.saveDate) ? ui.saveDate : todayISO());
+  var groups = shoppingData(menu), text = shoppingText(menu, dateStr);
+  var html = '<h3 style="margin-top:6px">Lista della spesa – ' + esc(dateStr) + '</h3>';
+  groups.forEach(function(g){
+    html += '<div class="shop-group"><h4>' + esc(g.label) + '</h4><ul>' + g.items.map(function(it){
+      return '<li><span class="q">' + fmt(it.g) + ' g</span><span>' + esc(it.name) + esc(it.extra) + '</span></li>'; }).join('') + '</ul></div>';
+  });
+  html += '<div class="row" style="margin-top:14px"><button type="button" class="btn grow" id="copyShop">Copia</button>' +
+    '<a class="btn primary grow" id="mailLink" href="#" target="_blank" rel="noopener">Invia per mail</a></div>' +
+    '<p class="note">Si apre la tua app di posta con la lista già pronta: premi Invia. Se non si apre, usa Copia e incolla la lista in una nuova mail.</p>' +
+    '<p class="alert warn" id="mailWarn" hidden></p>' +
+    '<textarea class="text" id="shopText" readonly aria-label="Testo della lista della spesa" hidden></textarea>';
+  p.innerHTML = html;
+  if (!window.claude) $('#mailLink').removeAttribute('target');
+  $('#shopText').value = text.replace(/\r\n/g, '\n');
+  refreshMailLink();
+  $('#copyShop').addEventListener('click', function(){ copyText(text.replace(/\r\n/g, '\n'), $('#shopText'), 'Lista copiata: incollala dove vuoi.'); });
+  $('#mailLink').addEventListener('click', function(){
+    var e = state.settings.email;
+    if (e && !validEmail(e.trim())) toast('Email non valida: la mail si apre con il destinatario vuoto.');
+  });
+}
+function refreshMailLink(){
+  var a = $('#mailLink'), menu = state.menu; if (!a || !menu) return;
+  var dateStr = fmtDate(isoOk(ui.saveDate) ? ui.saveDate : todayISO());
+  var href = mailtoHref(shoppingText(menu, dateStr), dateStr, state.settings.email || '');
+  a.setAttribute('href', href);
+  var w = $('#mailWarn'), msgs = [];
+  if (href.length > MAILTO_MAX) msgs.push('La lista è lunga (' + fmt(href.length) + ' caratteri nel link): alcune app di posta potrebbero tagliarla o non aprirsi. Usa “Copia” e incollala in una nuova mail.');
+  var e = state.settings.email;
+  if (e && !validEmail(e.trim())) msgs.push('L’email inserita non è valida: la mail si apre con il destinatario vuoto.');
+  w.hidden = !msgs.length; w.textContent = msgs.join(' ');
+  if (href.length > MAILTO_MAX){ $('#shopText').hidden = false; }
+}
+function copyText(text, ta, okMsg){
+  var fallback = function(){
+    if (ta){ ta.hidden = false; ta.focus(); ta.select(); }
+    toast('Copia automatica non disponibile: il testo è selezionato, copialo dal menu del telefono.');
+  };
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){ toast(okMsg); }, fallback);
+    } else fallback();
+  } catch(e){ fallback(); }
+}
+
+/* =========================================================
+   INTERFACCIA: ricette e nutrienti
+   ========================================================= */
+function renderRecipes(){
+  var list = RECIPES.filter(function(r){ return ui.filter === 'tutte' || r.meals.indexOf(ui.filter) >= 0; });
+  $('#recipesTitle').textContent = 'Ricette (' + RECIPES.length + ')';
+  $('#recipeList').innerHTML = list.map(function(r){
+    var I = function(e){ return ING[e[0]]; };
+    var rows = r.ing.map(function(e){
+      var role = e.length < 4 ? 'fisso' : (e[2] === 0 ? 'facoltativo, fino a ' + e[3] + ' g' : 'scalabile ' + e[2] + '–' + e[3] + ' g');
+      return '<tr><td>' + esc(I(e).n) + (e[1] > 0 ? ' · ' + e[1] + ' g' : '') + '</td><td>' + role + '</td></tr>';
+    }).join('');
+    return '<details><summary><span><b>' + esc(r.n) + '</b></span><span class="meta">' +
+      (r.tuber ? '<span class="chip tuber">tuberi</span>' : '') +
+      '<span class="chip">' + baseSteps(r) + (baseSteps(r) < r.steps.length ? '–' + r.steps.length : '') + ' pass.</span></span></summary><div class="rbody">' +
+      '<div class="meta">' + r.meals.map(function(m){ return '<span class="chip">' + MEAL_LABEL[m] + '</span>'; }).join('') + '</div>' +
+      '<table><tbody>' + rows + '</tbody></table><ol class="steps">' + r.steps.map(function(s){ return '<li>' + esc(stepText(s)) + (typeof s === 'string' ? '' : ' <span class="muted">(solo se la frutta è nel menù)</span>') + '</li>'; }).join('') + '</ol>' +
+      (r.tuber ? '<p class="note">Solo nei giorni di attività fisica (Tomasi low-carb moderata e Veronese).</p>' : '') + '</div></details>';
+  }).join('');
+}
+var NUT_COLS = [['kcal','kcal'],['p','Proteine'],['f','Grassi'],['c','Carb. totali'],['fib','Fibre']];
+function renderNutTable(){
+  var html = '<thead><tr><th scope="col">Ingrediente</th>' + NUT_COLS.map(function(c){ return '<th scope="col">' + c[1] + '</th>'; }).join('') + '<th scope="col">Carb. netti</th></tr></thead><tbody>';
+  CAT_ORDER.forEach(function(cat){
+    var items = ING_LIST.filter(function(i){ return i.cat === cat; }); if (!items.length) return;
+    html += '<tr class="cat"><td colspan="7">' + esc(CATS[cat]) + '</td></tr>';
+    items.forEach(function(i){
+      var v = ingVals(i.id), o = state.overrides[i.id] || {};
+      html += '<tr><td>' + esc(i.n) + (i.est ? ' <span class="est" title="' + esc(i.est) + '">≈</span>' : '') + (i.t === 'tubero' ? ' <span class="chip tuber">tubero</span>' : '') + '</td>';
+      NUT_COLS.forEach(function(c){
+        html += '<td><input inputmode="decimal" id="nut-' + i.id + '-' + c[0] + '" data-id="' + i.id + '" data-k="' + c[0] + '" value="' + fmt1(v[c[0]]) + '" class="' + (o[c[0]] !== undefined ? 'mod' : '') + '" aria-label="' + esc(i.n + ' ' + c[1]) + '"></td>';
+      });
+      html += '<td class="cn" id="cn-' + i.id + '">' + fmt1(v.cn) + '</td></tr>';
+    });
+  });
+  $('#nutTable').innerHTML = html + '</tbody>';
+  var n = Object.keys(state.overrides).length;
+  $('#nutModCount').textContent = n ? n + (n === 1 ? ' ingrediente modificato' : ' ingredienti modificati') : 'Nessuna modifica';
+}
+function bindNut(){
+  $('#nutTable').addEventListener('change', function(ev){
+    var el = ev.target; if (!el.matches('input[data-id]')) return;
+    var id = el.getAttribute('data-id'), k = el.getAttribute('data-k'), v = parseNum(el.value);
+    if (!isFinite(v) || v < 0 || v > 1000){ el.classList.add('invalid'); toast('Valore non valido: scrivi un numero, per esempio 12,5.'); return; }
+    el.classList.remove('invalid');
+    var o = state.overrides[id] || {};
+    if (Math.abs(v - ING[id][k]) < 1e-9) delete o[k]; else o[k] = v;
+    if (Object.keys(o).length) state.overrides[id] = o; else delete state.overrides[id];
+    var cur = ingVals(id);
+    if (cur.fib > cur.c) toast('Attenzione: le fibre superano i carboidrati totali; i netti valgono 0.');
+    el.classList.toggle('mod', o[k] !== undefined);
+    $('#cn-' + id).textContent = fmt1(cur.cn);
+    var n = Object.keys(state.overrides).length;
+    $('#nutModCount').textContent = n ? n + (n === 1 ? ' ingrediente modificato' : ' ingredienti modificati') : 'Nessuna modifica';
+    persist(); renderResults();
+  });
+  var armed = null;
+  $('#resetNut').addEventListener('click', function(){
+    var b = $('#resetNut');
+    if (!armed){ b.classList.add('armed'); b.textContent = 'Conferma: ripristina tutto'; armed = setTimeout(function(){ armed = null; b.classList.remove('armed'); b.textContent = 'Ripristina valori originali'; }, 4000); return; }
+    clearTimeout(armed); armed = null; b.classList.remove('armed'); b.textContent = 'Ripristina valori originali';
+    state.overrides = {}; persist(); renderNutTable(); renderResults(); toast('Valori nutrizionali originali ripristinati.');
+  });
+  $('#rFilters').addEventListener('click', function(ev){
+    var b = ev.target.closest('button[data-f]'); if (!b) return;
+    ui.filter = b.getAttribute('data-f');
+    document.querySelectorAll('#rFilters button').forEach(function(x){ x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+    renderRecipes();
+  });
+}
+
+/* =========================================================
+   INTERFACCIA: storico e backup
+   ========================================================= */
+function renderHistory(){
+  var today = todayISO(), from = isoAdd(today, -6);
+  var last = state.history.filter(function(h){ return h.date >= from && h.date <= today; });
+  var avg = $('#avgCard');
+  if (!last.length){
+    avg.innerHTML = '<h2>Media degli ultimi 7 giorni</h2><p class="note" style="margin-top:6px">Nessuna giornata salvata dal ' + fmtDate(from) + ' a oggi. Salva una giornata dalla scheda Oggi.</p>';
+  } else {
+    var s = {p:0,f:0,c:0,tp:0,tf:0,tc:0};
+    last.forEach(function(h){ s.p += h.actual.p; s.f += h.actual.f; s.c += h.actual.c; s.tp += h.targets.p; s.tf += h.targets.f; s.tc += h.targets.c; });
+    var n = last.length;
+    avg.innerHTML = '<h2>Media degli ultimi 7 giorni</h2><p class="note" style="margin-top:4px">' + n + (n === 1 ? ' giornata salvata' : ' giornate salvate') + ' dal ' + fmtDate(from) + ' al ' + fmtDate(today) + '</p>' +
+      '<div class="avg"><div style="--m:var(--mp)"><small>Proteine</small><b>' + fmt(s.p/n) + ' g</b><small>obiettivo ' + fmt(s.tp/n) + ' g</small></div>' +
+      '<div><small>Grassi</small><b>' + fmt(s.f/n) + ' g</b><small>obiettivo ' + fmt(s.tf/n) + ' g</small></div>' +
+      '<div><small>Carb. netti</small><b>' + fmt(s.c/n) + ' g</b><small>obiettivo ' + fmt(s.tc/n) + ' g</small></div></div>';
+  }
+  var list = $('#histList');
+  if (!state.history.length){ list.innerHTML = '<div class="card empty">Lo storico è vuoto. Le giornate che salvi compaiono qui, con il menù e i macro raggiunti.</div>'; return; }
+  list.innerHTML = state.history.map(function(h, idx){
+    var mac = ['p','f','c'].map(function(k){
+      var T = h.targets[k], A = h.actual[k], ok = Math.abs(A - T) <= tolOf(T) + 1e-9;
+      return '<span class="' + (ok ? '' : 'bad') + '">' + {p:'P',f:'G',c:'C netti'}[k] + ' ' + fmt(A) + '/' + fmt(T) + ' g</span>';
+    }).join('');
+    return '<article class="card hitem"><div class="top2"><div><h3 class="num">' + esc(fmtDate(h.date)) + '</h3><p class="note">' + esc((APPROACHES[h.approach] || APPROACHES.lowcarb).label) + '</p></div>' +
+      (h.within ? '<span class="pill ok">Entro tolleranza</span>' : '<span class="pill bad">Fuori tolleranza</span>') + '</div>' +
+      '<ul>' + h.meals.map(function(m){ return '<li><span class="muted">' + esc(MEAL_LABEL[m.meal] || '') + ':</span> ' + esc(m.name) + '</li>'; }).join('') + '</ul>' +
+      '<div class="hmac">' + mac + '<span class="muted">' + fmt(h.actual.fib) + ' g fibre</span></div>' +
+      '<div><button type="button" class="btn danger" data-del="' + esc(h.date) + '" id="del-' + esc(h.date) + '">Elimina</button></div></article>';
+  }).join('');
+  list.querySelectorAll('[data-del]').forEach(function(b){
+    var t = null;
+    b.addEventListener('click', function(){
+      if (!t){ b.classList.add('armed'); b.textContent = 'Conferma eliminazione'; t = setTimeout(function(){ t = null; b.classList.remove('armed'); b.textContent = 'Elimina'; }, 4000); return; }
+      clearTimeout(t); var d = b.getAttribute('data-del');
+      state.history = state.history.filter(function(h){ return h.date !== d; });
+      persist(); renderHistory(); toast('Giornata del ' + fmtDate(d) + ' eliminata.');
+    });
+  });
+}
+function backupJSON(){
+  return JSON.stringify({app:'menu-low-carb', version:1, exportedAt:new Date().toISOString(),
+    settings:state.settings, overrides:state.overrides, history:state.history, menu:state.menu}, null, 2);
+}
+var downloadsApi = null;
+try { if (window.claude && typeof window.claude.use === 'function') window.claude.use('downloads').then(function(d){ downloadsApi = d; }, function(){}); } catch(e){}
+function showExportFallback(json, msg){
+  $('#exportFallback').hidden = false; $('#exportMsg').textContent = msg; $('#exportText').value = json;
+}
+function onExport(){
+  var json = backupJSON(), name = 'menu-low-carb-backup-' + todayISO() + '.json';
+  if (downloadsApi){
+    downloadsApi.save({filename:name, data:json}).then(function(){ toast('Backup salvato: ' + name); }, function(err){
+      var code = err && err.code;
+      if (code === 'declined') toast('Salvataggio annullato.');
+      else showExportFallback(json, 'Il file non si può scaricare da qui: copia il testo qui sotto e salvalo in un file .json.');
+    });
+    return;
+  }
+  if (!window.claude){
+    try {
+      var blob = new Blob([json], {type:'application/json'}), url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
+      toast('Backup scaricato: ' + name); return;
+    } catch(e){}
+  }
+  showExportFallback(json, 'Scaricare file non è disponibile qui: copia il testo qui sotto e salvalo in un file .json (o in una nota).');
+}
+function doImport(text){
+  var msg = $('#importMsg'), d;
+  try { d = JSON.parse(text); } catch(e){ msg.hidden = false; msg.className = 'alert bad'; msg.textContent = 'Il file non è un backup valido (JSON non leggibile).'; return; }
+  if (!d || typeof d !== 'object' || (!d.settings && !d.history && !d.overrides)){ msg.hidden = false; msg.className = 'alert bad'; msg.textContent = 'Il file non contiene dati di questa app.'; return; }
+  var counts = applyData(d, false);
+  persist(); syncSettingsUI(); renderResults(); renderNutTable(); renderHistory();
+  msg.hidden = false; msg.className = 'alert ok';
+  msg.textContent = 'Backup importato: ' + counts.h + (counts.h === 1 ? ' giornata' : ' giornate') + ', ' + counts.o + ' valori nutrizionali modificati, impostazioni ed email.';
+}
+function bindBackup(){
+  $('#exportBtn').addEventListener('click', onExport);
+  $('#copyBackup').addEventListener('click', function(){ copyText($('#exportText').value, $('#exportText'), 'Backup copiato.'); });
+  $('#importFile').addEventListener('change', function(){
+    var f = $('#importFile').files && $('#importFile').files[0]; if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function(){ doImport(String(rd.result)); $('#importFile').value = ''; };
+    rd.onerror = function(){ var m = $('#importMsg'); m.hidden = false; m.className = 'alert bad'; m.textContent = 'Impossibile leggere il file.'; };
+    rd.readAsText(f);
+  });
+  $('#importTextBtn').addEventListener('click', function(){ var t = $('#importText').value.trim(); if (t) doImport(t); });
+}
+
+/* =========================================================
+   SCHEDE E AVVIO
+   ========================================================= */
+function showTab(t){
+  ui.tab = t;
+  ['oggi','ricette','storico'].forEach(function(x){
+    $('#tab-' + x).hidden = x !== t; $('#tabbtn-' + x).setAttribute('aria-selected', x === t ? 'true' : 'false');
+  });
+  try { sessionStorage.setItem(STORE_KEY + '.tab', t); } catch(e){}
+  window.scrollTo(0, 0);
+}
+function init(){
+  try { document.documentElement.lang = 'it'; } catch(e){}
+  loadStore();
+  if (!state.settings.macros) recalcMacros();
+  syncSettingsUI(); bindSettings(); bindNut(); bindBackup();
+  document.querySelectorAll('.tabs button').forEach(function(b){ b.addEventListener('click', function(){ showTab(b.getAttribute('data-tab')); }); });
+  $('#genBtn').addEventListener('click', onGenerate);
+  renderStorageNote();
+  if (!state.menu && !weightError()){
+    state.menu = generateMenu(buildCtx()); persist();
+  }
+  renderResults(); renderRecipes(); renderNutTable(); renderHistory();
+  var t = null; try { t = sessionStorage.getItem(STORE_KEY + '.tab'); } catch(e){}
+  if (t && t !== 'oggi' && $('#tab-' + t)) showTab(t);
+}
+
+window.__menuApp = {state:state, generateMenu:generateMenu, buildCtx:buildCtx, swapMeal:swapMeal, menuTotals:menuTotals, statusOf:statusOf,
+  shoppingText:shoppingText, mailtoHref:mailtoHref, backupJSON:backupJSON, doImport:doImport, RECIPES:RECIPES, ING:ING, ING_LIST:ING_LIST,
+  FORBIDDEN_RE:FORBIDDEN_RE, recommended:recommended, MAILTO_MAX:MAILTO_MAX, renderResults:renderResults, persist:persist};
+init();
+})();
+</script>
+
+</body>
+</html>
