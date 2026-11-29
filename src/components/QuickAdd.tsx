@@ -6,6 +6,7 @@ import { getIndex, partnerOf, unionColor, displayName } from '../model/relations
 import { newPerson, useDoc } from '../model/store';
 import { Avatar, DateInput, Modal, PersonPicker, PhotoButtons, SexPicker, TextField } from './ui';
 import { storeFile } from '../model/media';
+import { LinksEditor, newLink, type PendingLink } from './LinksEditor';
 
 const TITLES: Record<RelKind, Key> = {
   father: 'newFather', mother: 'newMother', spouse: 'newSpouse', child: 'newChild', sibling: 'newSibling', free: 'newPerson',
@@ -26,13 +27,20 @@ export function QuickAdd({ kind, anchorId, presetUnion, onClose, onCreated }: {
   const [rel, setRel] = useState<ChildRel>('bio');
   const [count, setCount] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [links, setLinks] = useState<PendingLink[]>(() => [newLink()]);
+  const hasPersons = Object.keys(doc.persons).length > 0;
   const set = (patch: Partial<Person>) => setP((x) => ({ ...x, ...patch }));
 
   const exclude = useMemo(() => new Set(anchorId ? [anchorId] : []), [anchorId]);
 
   const save = (again: boolean) => {
     const person = { ...p, given: p.given.trim(), surname: p.surname.trim() };
-    linkRelative(kind, anchorId, person.id, [person], { unionId, rel });
+    const valid = kind === 'free' ? links.filter((l) => l.anchor && doc.persons[l.anchor]) : [];
+    if (valid.length) {
+      valid.forEach((l, i) => linkRelative(l.kind, l.anchor, person.id, i === 0 ? [person] : [], { unionId: l.union, rel: l.rel }));
+    } else {
+      linkRelative(kind, anchorId, person.id, [person], { unionId, rel });
+    }
     setCount((c) => c + 1);
     if (again) {
       setP({ ...newPerson(), ...suggestNew(kind, anchorId, unionId) });
@@ -85,6 +93,16 @@ export function QuickAdd({ kind, anchorId, presetUnion, onClose, onCreated }: {
         <PersonPicker exclude={exclude} onPick={pickExisting} />
       ) : (
         <div key={p.id}>
+          {kind === 'free' && hasPersons && (
+            <LinksEditor links={links} onChange={setLinks} onAnchorPicked={(l) => {
+              const sug = suggestNew(l.kind, l.anchor, l.union);
+              setP((x) => ({
+                ...x,
+                sex: l.kind === 'father' ? 'M' : l.kind === 'mother' ? 'F' : x.sex === 'U' && sug.sex ? sug.sex : x.sex,
+                surname: x.surname.trim() ? x.surname : sug.surname ?? x.surname,
+              }));
+            }} />
+          )}
           <div className="field">
             <label>{t('photos')}</label>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>

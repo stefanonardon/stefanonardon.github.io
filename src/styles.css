@@ -240,3 +240,9 @@ details.section[open] > summary::before { transform: rotate(90deg); }
 .union-pick label { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; background: #fff; }
 .union-pick label.on { border-color: var(--accent); background: var(--accent-soft); }
 .union-pick input { margin: 0; }
+
+.linkedit { display: flex; flex-direction: column; gap: 6px; padding: 8px 0 10px; border-bottom: 1px dashed var(--line); margin-bottom: 8px; }
+.linkedit-row { display: flex; gap: 6px; align-items: center; }
+.linkedit-row select { flex: 0 0 auto; width: auto; max-width: 48%; }
+.pickbtn { flex: 1; min-width: 0; justify-content: flex-start; padding: 5px 10px; background: #fff; }
+.pickbtn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

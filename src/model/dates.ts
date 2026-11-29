@@ -2,7 +2,7 @@ import type { GenDate, PartialDate } from './types';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-/** Accetta "12/3/1890", "12.03.1890", "12-03-1890", "3/1890", "1890", "1890-03-12". */
+/** Accetta "12.03.1890", "12/3/1890", "12-03-1890", "03.1890", "1890", "1890-03-12". */
 export function parsePartial(text: string): PartialDate | null {
   const s = text.trim();
   if (!s) return null;
@@ -30,8 +30,8 @@ function valid(p: PartialDate): PartialDate | null {
 
 export function formatPartial(p?: PartialDate): string {
   if (!p || p.y === undefined) return '';
-  if (p.d !== undefined && p.m !== undefined) return `${pad(p.d)}/${pad(p.m)}/${p.y}`;
-  if (p.m !== undefined) return `${pad(p.m)}/${p.y}`;
+  if (p.d !== undefined && p.m !== undefined) return `${pad(p.d)}.${pad(p.m)}.${p.y}`;
+  if (p.m !== undefined) return `${pad(p.m)}.${p.y}`;
   return String(p.y);
 }
 

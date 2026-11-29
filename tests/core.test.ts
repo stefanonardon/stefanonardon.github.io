@@ -34,6 +34,8 @@ function sample(): TreeDoc {
 describe('date', () => {
   it('interpreta i formati', () => {
     expect(parsePartial('12/3/1890')).toEqual({ d: 12, m: 3, y: 1890 });
+    expect(parsePartial('03.1890')).toEqual({ m: 3, y: 1890 });
+    expect(formatDate({ q: 'exact', a: { d: 2, m: 5, y: 1990 } }, 'it')).toBe('02.05.1990');
     expect(parsePartial('12.03.1890')).toEqual({ d: 12, m: 3, y: 1890 });
     expect(parsePartial('03/1890')).toEqual({ m: 3, y: 1890 });
     expect(parsePartial('1890')).toEqual({ y: 1890 });
