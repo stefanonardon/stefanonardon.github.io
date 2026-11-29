@@ -36,6 +36,10 @@ function run<T>(store: string, mode: IDBTransactionMode, fn: (s: IDBObjectStore)
 export const loadDoc = () => run<TreeDoc | undefined>('docs', 'readonly', (s) => s.get('current'));
 export const saveDoc = (doc: TreeDoc) => run<IDBValidKey>('docs', 'readwrite', (s) => s.put(doc, 'current'));
 
+export const loadBase = () => run<TreeDoc | undefined>('docs', 'readonly', (s) => s.get('base'));
+export const saveBase = (doc: TreeDoc) => run<IDBValidKey>('docs', 'readwrite', (s) => s.put(doc, 'base'));
+export const clearBase = () => run<undefined>('docs', 'readwrite', (s) => s.delete('base'));
+
 export const getMedia = (id: string) => run<MediaRecord | undefined>('media', 'readonly', (s) => s.get(id));
 export const putMedia = (m: MediaRecord) => run<IDBValidKey>('media', 'readwrite', (s) => s.put(m));
 export const deleteMedia = (id: string) => run<undefined>('media', 'readwrite', (s) => s.delete(id));

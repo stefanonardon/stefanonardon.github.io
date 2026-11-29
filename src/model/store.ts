@@ -33,6 +33,25 @@ export function useCanUndo(): boolean {
 }
 function undoChanged() { undoVersion++; undoListeners.forEach((f) => f()); }
 
+const changeListeners = new Set<() => void>();
+/** Avvisa (es. la sincronizzazione) a ogni modifica fatta dall'utente. */
+export function onLocalChange(f: () => void) { changeListeners.add(f); return () => changeListeners.delete(f); }
+
+/** Salva subito su questo dispositivo ciò che è in attesa. */
+export async function flushPersist() {
+  clearTimeout(saveTimer);
+  await saveDoc(doc);
+}
+
+/** Inserisce il risultato della sincronizzazione (non annullabile con "Annulla"). */
+export function applySynced(next: TreeDoc) {
+  doc = next;
+  undoStack.length = 0;
+  undoChanged();
+  schedulePersist();
+  emit();
+}
+
 function schedulePersist() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => { saveDoc(doc).catch((e) => console.error('save failed', e)); }, 300);
@@ -56,6 +75,7 @@ export function commit(next: TreeDoc, coalesceKey?: string) {
   doc = { ...next, updated: now };
   schedulePersist();
   emit();
+  changeListeners.forEach((f) => f());
 }
 
 export function undo() {
@@ -65,6 +85,7 @@ export function undo() {
   undoChanged();
   schedulePersist();
   emit();
+  changeListeners.forEach((f) => f());
 }
 
 /** Sostituisce l'intero documento (import, nuovo albero). Svuota la cronologia. */
@@ -74,6 +95,7 @@ export function replaceDoc(next: TreeDoc) {
   undoChanged();
   schedulePersist();
   emit();
+  changeListeners.forEach((f) => f());
 }
 
 /* ---------- operazioni ---------- */

@@ -6,6 +6,7 @@ import { clearMedia } from '../model/db';
 import { buildGedcom, buildGedzip, download, fileBaseName, importFile } from '../gedcom/files';
 import { displayName } from '../model/relations';
 import { Confirm, Modal, PersonPicker } from './ui';
+import { DriveSettings } from './SyncUI';
 import { IconDownload, IconUpload, IconTrash } from './icons';
 
 export function Settings({ onClose, toast, upGen, downGen, setGens }: {
@@ -77,6 +78,10 @@ export function Settings({ onClose, toast, upGen, downGen, setGens }: {
         </div>
       </div>
       <div className="settings-group">
+        <h3>{t('driveTitle')}</h3>
+        <DriveSettings />
+      </div>
+      <div className="settings-group">
         <h3>{t('exportImport')}</h3>
         <div className="stack">
           <button className="btn" disabled={busy || !n} onClick={() => setAskPrivacy('gedzip')}><IconDownload />{t('exportGedzip')}</button>
@@ -86,7 +91,6 @@ export function Settings({ onClose, toast, upGen, downGen, setGens }: {
         </div>
         <input ref={fileRef} type="file" accept=".ged,.gdz,.zip,.gedzip,text/plain,application/zip" hidden
           onChange={(e) => { pickFile(e.target.files?.[0]); e.target.value = ''; }} />
-        <p className="hint">{t('storageInfo')}</p>
       </div>
       <p className="hint" style={{ textAlign: 'center' }}>{t('aboutApp', { v: '0.1' })} · {t('personsCount', { n })}</p>
 

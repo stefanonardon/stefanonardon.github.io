@@ -12,6 +12,8 @@ import { QuickAdd } from './components/QuickAdd';
 import { Settings } from './components/Settings';
 import { Avatar, lifeSpan, Modal, PersonPicker, PhotoButtons, PlacesDatalist } from './components/ui';
 import { addPhotos } from './model/media';
+import { ConflictsModal, SyncButton } from './components/SyncUI';
+import { initSync } from './sync/sync';
 import {
   IconClose, IconEdit, IconFamily, IconGear, IconHome, IconList, IconPlus, IconTarget, IconTree, IconUndo, IconUp,
 } from './components/icons';
@@ -41,12 +43,17 @@ export function App() {
   const [[upGen, downGen], setGensState] = useState(readGens);
   const [centerToken, setCenterToken] = useState(0);
   const [toastMsg, setToastMsg] = useState<string>();
+  const [showConflicts, setShowConflicts] = useState(false);
   const toastTimer = useRef<ReturnType<typeof setTimeout>>();
 
   const toast = useCallback((s: string) => {
     setToastMsg(s);
     clearTimeout(toastTimer.current);
     toastTimer.current = setTimeout(() => setToastMsg(undefined), 3500);
+  }, []);
+  useEffect(() => {
+    initSync((m) => toast(m === 'access_denied' ? t('accessDenied') : t('syncError', { e: m.replace('error:', '') })));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const setGens = (u: number, d: number) => {
     setGensState([u, d]);
@@ -100,6 +107,7 @@ export function App() {
         <div className="brand"><img src={iconUrl} alt="" /><span>{doc.name || t('appName')}</span></div>
         <nav className="tabs"><Tabs view={view} onChange={switchView} /></nav>
         <div className="top-actions">
+          <SyncButton onConflicts={() => setShowConflicts(true)} />
           <button className="icon-btn" disabled={!canUndo} onClick={undo} title={t('undo')} aria-label={t('undo')}><IconUndo /></button>
           <button className="icon-btn primary" onClick={() => openAdd('free')} title={t('addPerson')} aria-label={t('addPerson')}><IconPlus /></button>
           <button className="icon-btn" onClick={() => setSettings(true)} title={t('settings')} aria-label={t('settings')}><IconGear /></button>
@@ -175,6 +183,7 @@ export function App() {
           <PersonPicker onPick={(id) => { setRootId(id); setPickRoot(false); setCenterToken((x) => x + 1); }} />
         </Modal>
       )}
+      {showConflicts && <ConflictsModal onClose={() => setShowConflicts(false)} />}
       {toastMsg && <div className="toast" role="status">{toastMsg}</div>}
     </div>
   );

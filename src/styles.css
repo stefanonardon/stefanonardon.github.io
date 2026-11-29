@@ -246,3 +246,7 @@ details.section[open] > summary::before { transform: rotate(90deg); }
 .linkedit-row select { flex: 0 0 auto; width: auto; max-width: 48%; }
 .pickbtn { flex: 1; min-width: 0; justify-content: flex-start; padding: 5px 10px; background: #fff; }
 .pickbtn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.spin { animation: spin 1.2s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
+.badge-dot { position: absolute; top: -4px; right: -4px; background: #c0392b; color: #fff; font-size: 11px; font-weight: 700; min-width: 18px; height: 18px; border-radius: 9px; display: flex; align-items: center; justify-content: center; padding: 0 4px; }
