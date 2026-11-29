@@ -3,7 +3,7 @@ import { parsePartial, toGedcomDate, fromGedcomDate, formatDate } from '../src/m
 import { exportGedcom, importGedcom } from '../src/gedcom/gedcom';
 import { emptyDoc, type TreeDoc, type Person, type Union } from '../src/model/types';
 import { getIndex, isLiving } from '../src/model/relations';
-import { layoutFamily, layoutDescendants } from '../src/layout/tree';
+import { layoutFamily, layoutDescendants, W, H } from '../src/layout/tree';
 
 const P = (id: string, x: Partial<Person>): Person => ({ id, sex: 'U', given: '', surname: '', created: 1, updated: 1, ...x });
 const U = (id: string, x: Partial<Union>): Union => ({ id, partners: [], type: 'marriage', children: [], created: 1, updated: 1, ...x });
@@ -116,7 +116,7 @@ describe('disposizione', () => {
       expect(L.nodes.length).toBeGreaterThan(3);
       for (const n of L.nodes) for (const m of L.nodes) {
         if (n === m) continue;
-        const overlap = Math.abs(n.x - m.x) < 176 && Math.abs(n.y - m.y) < 68;
+        const overlap = Math.abs(n.x - m.x) < W && Math.abs(n.y - m.y) < H;
         expect(overlap, `${n.pid} / ${m.pid}`).toBe(false);
       }
     }

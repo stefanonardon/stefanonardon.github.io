@@ -6,11 +6,11 @@ import {
   deletePerson, patchPerson, patchUnion, removeChild, removePartner, setChildRel, useDoc,
 } from '../model/store';
 import { getIndex, partnerOf, unionColor, displayName, isLiving } from '../model/relations';
-import { storeFile, useMediaUrl } from '../model/media';
+import { addPhotos, storeFile, useMediaUrl } from '../model/media';
 import { getMedia } from '../model/db';
 import { missingParents, type RelKind } from '../model/actions';
-import { Avatar, Confirm, DateInput, Modal, SexPicker, TextField } from './ui';
-import { IconCamera, IconFile, IconPlus, IconTrash } from './icons';
+import { Avatar, Confirm, DateInput, Modal, PhotoButtons, SexPicker, TextField } from './ui';
+import { IconFile, IconPlus, IconTrash } from './icons';
 
 export function PersonEditor({ id, onClose, onOpenPerson, onAdd }: {
   id: string; onClose: () => void; onOpenPerson: (id: string) => void; onAdd: (kind: RelKind, anchor: string, unionId?: string) => void;
@@ -265,22 +265,14 @@ function ListEditor<T extends { id: string }>({ title, addLabel, items, make, on
 }
 
 function PhotosSection({ p }: { p: Person }) {
-  const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
-  const add = async (files: FileList | null) => {
-    if (!files?.length) return;
+  const add = async (files: File[]) => {
     setBusy(true);
-    try {
-      const ids: string[] = [];
-      for (const f of Array.from(files)) ids.push((await storeFile(f, f.name, true)).id);
-      const photos = [...(p.photos ?? []), ...ids];
-      patchPerson(p.id, { photos, primaryPhoto: p.primaryPhoto ?? photos[0] });
-    } finally { setBusy(false); }
+    try { await addPhotos(p.id, files); } finally { setBusy(false); }
   };
   const remove = (mid: string) => {
     const photos = (p.photos ?? []).filter((x) => x !== mid);
     patchPerson(p.id, { photos, primaryPhoto: p.primaryPhoto === mid ? photos[0] : p.primaryPhoto });
-    // il file resta salvato finché "Annulla" può ripristinarlo; viene ripulito più tardi
   };
   const primary = p.primaryPhoto && p.photos?.includes(p.primaryPhoto) ? p.primaryPhoto : p.photos?.[0];
   return (
@@ -290,11 +282,8 @@ function PhotosSection({ p }: { p: Person }) {
         {(p.photos ?? []).map((m) => (
           <PhotoTile key={m} id={m} primary={m === primary} onPrimary={() => patchPerson(p.id, { primaryPhoto: m })} onDelete={() => remove(m)} />
         ))}
-        <button className="addtile" onClick={() => input.current?.click()} disabled={busy}>
-          <IconCamera />{busy ? t('working') : t('addPhoto')}
-        </button>
+        <PhotoButtons variant="tile" busy={busy} onFiles={add} />
       </div>
-      <input ref={input} type="file" accept="image/*" multiple hidden onChange={(e) => { add(e.target.files); e.target.value = ''; }} />
     </section>
   );
 }

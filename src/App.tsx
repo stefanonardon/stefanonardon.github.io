@@ -10,7 +10,8 @@ import { ListView } from './components/ListView';
 import { PersonEditor } from './components/PersonEditor';
 import { QuickAdd } from './components/QuickAdd';
 import { Settings } from './components/Settings';
-import { Avatar, lifeSpan, Modal, PersonPicker, PlacesDatalist } from './components/ui';
+import { Avatar, lifeSpan, Modal, PersonPicker, PhotoButtons, PlacesDatalist } from './components/ui';
+import { addPhotos } from './model/media';
 import {
   IconClose, IconEdit, IconFamily, IconGear, IconHome, IconList, IconPlus, IconTarget, IconTree, IconUndo, IconUp,
 } from './components/icons';
@@ -204,6 +205,7 @@ function SelectedPanel({ id, isFocus, onClose, onEdit, onCenter, onAdd, onRoot }
 }) {
   const lang = useLang();
   const doc = useDoc();
+  const [busy, setBusy] = useState(false);
   const p = doc.persons[id];
   if (!p) return null;
   const idx = getIndex(doc);
@@ -224,7 +226,8 @@ function SelectedPanel({ id, isFocus, onClose, onEdit, onCenter, onAdd, onRoot }
       <div className="panel-actions">
         <button className="btn primary grow" onClick={onEdit}><IconEdit />{t('edit')}</button>
         {!isFocus && <button className="btn grow" onClick={onCenter}><IconTarget />{t('showInFamily')}</button>}
-        {onRoot && <button className="btn" onClick={onRoot} title={t('progenitor')}><IconTree /></button>}
+        <PhotoButtons variant="icon" busy={busy} onFiles={async (f) => { setBusy(true); try { await addPhotos(id, f); } finally { setBusy(false); } }} />
+        {onRoot && <button className="icon-btn" onClick={onRoot} title={t('progenitor')} aria-label={t('progenitor')}><IconTree /></button>}
       </div>
       <div className="add-row">
         <button className="add-btn" disabled={!miss.father} style={{ opacity: miss.father ? 1 : 0.4 }} onClick={() => onAdd('father')}><b>+</b>{t('addFather')}</button>

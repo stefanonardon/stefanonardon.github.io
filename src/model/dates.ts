@@ -63,6 +63,19 @@ export function formatDate(g: GenDate | undefined, lang: Lang, yearOnly = false)
   }
 }
 
+/** Data completa ma compatta, per i riquadri dell'albero. */
+export function formatDateShort(g: GenDate | undefined, lang: Lang): string {
+  if (isEmptyDate(g)) return '';
+  const a = formatPartial(g!.a);
+  switch (g!.q) {
+    case 'about': return `${words[lang].about} ${a}`;
+    case 'before': return `< ${a}`;
+    case 'after': return `> ${a}`;
+    case 'between': return g!.b?.y !== undefined ? `${a}–${formatPartial(g!.b)}` : a;
+    default: return a;
+  }
+}
+
 /** Valore numerico per ordinare (0 se assente). */
 export function sortKey(g?: GenDate): number {
   if (isEmptyDate(g)) return 0;

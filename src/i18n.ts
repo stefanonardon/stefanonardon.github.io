@@ -164,6 +164,8 @@ const it = {
   personsCount: '{n} persone',
   working: 'Attendere…',
   aboutApp: 'Versione {v} · Tappa 1',
+  takePhoto: 'Scatta foto',
+  choosePhoto: 'Dalla galleria',
   exportPreview: 'In questa versione di prova il salvataggio dei file non è disponibile: funzionerà nella versione definitiva.',
 };
 
@@ -333,6 +335,8 @@ const de: Record<Key, string> = {
   personsCount: '{n} Personen',
   working: 'Bitte warten…',
   aboutApp: 'Version {v} · Etappe 1',
+  takePhoto: 'Foto aufnehmen',
+  choosePhoto: 'Aus der Galerie',
   exportPreview: 'In dieser Testversion ist das Speichern von Dateien nicht verfügbar: es funktioniert in der endgültigen Version.',
 };
 

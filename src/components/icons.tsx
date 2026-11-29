@@ -19,3 +19,4 @@ export const IconTrash = () => (<svg {...base}><path d="M3 6h18M8 6V4h8v2M6 6l1 
 export const IconDownload = () => (<svg {...base}><path d="M12 3v12M7 10l5 5 5-5M4 21h16" /></svg>);
 export const IconUpload = () => (<svg {...base}><path d="M12 15V3M7 8l5-5 5 5M4 21h16" /></svg>);
 export const IconSearch = () => (<svg {...base}><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></svg>);
+export const IconImage = () => (<svg {...base}><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><path d="m21 15-5-5L5 21" /></svg>);

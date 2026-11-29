@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getMedia, putMedia } from './db';
 import { newId, type MediaRecord } from './types';
+import { getDoc, patchPerson } from './store';
 
 const urlCache = new Map<string, string>();
 const pending = new Map<string, Promise<string | undefined>>();
@@ -66,4 +67,14 @@ export function useMediaUrl(id: string | undefined, thumb = true): string | unde
 export function primaryPhotoOf(p: { primaryPhoto?: string; photos?: string[] }): string | undefined {
   if (p.primaryPhoto && p.photos?.includes(p.primaryPhoto)) return p.primaryPhoto;
   return p.photos?.[0];
+}
+
+/** Salva le foto e le aggiunge alla persona (la prima diventa principale se manca). */
+export async function addPhotos(personId: string, files: File[]): Promise<void> {
+  const ids: string[] = [];
+  for (const f of files) ids.push((await storeFile(f, f.name || 'foto.jpg', true)).id);
+  const p = getDoc().persons[personId];
+  if (!p) return;
+  const photos = [...(p.photos ?? []), ...ids];
+  patchPerson(personId, { photos, primaryPhoto: p.primaryPhoto && photos.includes(p.primaryPhoto) ? p.primaryPhoto : photos[0] });
 }

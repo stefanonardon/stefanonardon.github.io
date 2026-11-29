@@ -3,9 +3,11 @@ import {
   fatherMother, hasChildren, hasParents, partnerOf, primaryParentUnion, unionColor, type Index,
 } from '../model/relations';
 
-export const W = 176;
-export const H = 68;
-const HG = 22;
+export const W = 196;
+export const H = 88;
+const HG = 24;
+/** spazio tra due coniugi: lascia vedere la linea di unione da cui scendono i figli */
+const SG = 64;
 const VG = 76;
 const ROW = H + VG;
 const GROUP_GAP = 40;
@@ -103,8 +105,8 @@ function buildDesc(idx: Index, pid: string, depth: number, maxDepth: number, see
     groups.push({ u, kids: u.children.filter((c) => idx.doc.persons[c.id]).map((c) => ({ n: buildDesc(idx, c.id, depth + 1, maxDepth, seen), rel: c.rel })) });
   }
   if (dup && hasChildren(idx, pid)) moreDown = true;
-  const boxes = 1 + spouses.filter(Boolean).length;
-  const rowW = boxes * W + (boxes - 1) * HG;
+  const ns = spouses.filter(Boolean).length;
+  const rowW = (1 + ns) * W + Math.min(ns, 2) * SG + Math.max(0, ns - 2) * HG;
   let kidsW = 0;
   groups.forEach((g, gi) => {
     g.kids.forEach((k, ki) => { kidsW += k.n.w + (ki ? HG : 0); });
@@ -116,33 +118,42 @@ function buildDesc(idx: Index, pid: string, depth: number, maxDepth: number, see
 function placeDesc(idx: Index, n: DNode, left: number, row: number, out: Out, rootExtra: Partial<LNode> = {}): LNode {
   const y = row * ROW;
   const rowLeft = left + (n.w - n.rowW) / 2;
-  const me = out.node(n.pid, rowLeft, y, { dup: n.dup, moreDown: n.moreDown, ...rootExtra });
+  // ordine nella riga: [2º coniuge] persona [1º coniuge] [3º, 4º … coniuge]
+  const withSpouse = n.unions.map((u, i) => ({ u, sp: n.spouses[i], dup: n.spouseDup[i] })).filter((x) => x.sp);
+  const hasLeft = withSpouse.length >= 2;
+  const px = rowLeft + (hasLeft ? W + SG : 0);
+  const me = out.node(n.pid, px, y, { dup: n.dup, moreDown: n.moreDown, ...rootExtra });
   const anchors = new Map<string, [number, number]>();
-  let k = 0;
-  n.unions.forEach((u, i) => {
-    const sp = n.spouses[i];
+  let rightX = px + W + SG;
+  withSpouse.forEach(({ u, sp, dup }, k) => {
     const color = unionColor(idx, u);
     const style = u.end ? 'dashed' : undefined;
-    if (!sp) { anchors.set(u.id, [rowLeft + W / 2, y + H]); return; }
-    const sx = rowLeft + (k + 1) * (W + HG);
-    out.node(sp, sx, y, { dup: n.spouseDup[i], moreUp: hasParents(idx, sp) });
-    if (k === 0) {
-      out.path(color, style).M(rowLeft + W, y + H / 2).L(sx, y + H / 2).done();
-      anchors.set(u.id, [rowLeft + W + HG / 2, y + H / 2]);
+    let sx: number;
+    if (k === 1) sx = rowLeft;
+    else { sx = rightX; rightX += W + HG; }
+    out.node(sp!, sx, y, { dup, moreUp: hasParents(idx, sp!) });
+    if (k <= 1) {
+      // coniuge accanto: linea orizzontale, i figli scendono dal suo centro
+      const a = k === 0 ? px + W : sx + W, b = k === 0 ? sx : px;
+      out.path(color, style).M(a, y + H / 2).L(b, y + H / 2).done();
+      anchors.set(u.id, [(a + b) / 2, y + H / 2]);
     } else {
-      const startX = rowLeft + W - 16 - 8 * k;
-      const uy = y + H + 6 + 6 * k;
+      const startX = px + W - 18 - 10 * (k - 2);
+      const uy = y + H + 8 + 7 * (k - 2);
       out.path(color, style).M(startX, y + H).L(startX, uy).L(sx + W / 2, uy).L(sx + W / 2, y + H).done();
       anchors.set(u.id, [(startX + sx + W / 2) / 2, uy]);
     }
-    k++;
   });
+  for (const u of n.unions) if (!anchors.has(u.id)) anchors.set(u.id, [px + W / 2, y + H]);
+
+  // gruppi di figli da sinistra a destra come le rispettive linee di unione
+  const groups = [...n.groups].sort((a, b) => anchors.get(a.u.id)![0] - anchors.get(b.u.id)![0]);
   let cursor = left + (n.w - n.kidsW) / 2;
-  const G = n.groups.length;
-  n.groups.forEach((g, gi) => {
+  const G = groups.length;
+  groups.forEach((g, gi) => {
     const color = unionColor(idx, g.u);
     const [ax, ay] = anchors.get(g.u.id)!;
-    const barY = y + H + VG / 2 + (gi - (G - 1) / 2) * 7 + (G > 1 ? 6 : 0);
+    const barY = y + H + VG / 2 + (gi - (G - 1) / 2) * 8 + (G > 1 ? 6 : 0);
     const centers: number[] = [];
     g.kids.forEach((kid, ki) => {
       if (ki) cursor += HG;
@@ -228,7 +239,7 @@ export function layoutFamily(idx: Index, focus: string, upGen: number, downGen: 
   if (!idx.doc.persons[focus]) return out.finish();
   const pu = primaryParentUnion(idx, focus);
   const sibs = pu ? pu.union.children.filter((c) => c.id !== focus && idx.doc.persons[c.id]) : [];
-  const sibW = sibs.length * (W + HG);
+  const sibW = sibs.length * (W + HG) + (sibs.length ? HG : 0);
 
   const d = buildDesc(idx, focus, 0, downGen, new Set());
   const me = placeDesc(idx, d, sibW, 0, out, { focus: true, moreUp: upGen === 0 && hasParents(idx, focus) });
@@ -236,7 +247,8 @@ export function layoutFamily(idx: Index, focus: string, upGen: number, downGen: 
   const fcx = me.x + W / 2;
 
   const sibCenters: { cx: number; rel: ChildRel }[] = [];
-  const sibStart = me.x - sibW;
+  const rowStart = layoutRowStart(out, 0);
+  const sibStart = rowStart - sibW;
   sibs.forEach((s, i) => {
     const x = sibStart + i * (W + HG);
     out.node(s.id, x, 0, { moreDown: hasChildren(idx, s.id) });
@@ -256,6 +268,10 @@ export function layoutFamily(idx: Index, focus: string, upGen: number, downGen: 
     if (hi > lo) out.path(color).M(lo, barY).L(hi, barY).done();
   }
   return out.finish(focusKey);
+}
+
+function layoutRowStart(out: Out, y: number): number {
+  return Math.min(...out.nodes.filter((n) => n.y === y).map((n) => n.x));
 }
 
 /** Vista "Albero completo": tutti i discendenti del capostipite. */

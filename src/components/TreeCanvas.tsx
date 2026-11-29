@@ -6,7 +6,7 @@ import { SEX_COLORS } from '../model/relations';
 import { primaryPhotoOf, useMediaUrl } from '../model/media';
 import { useDoc } from '../model/store';
 import { t, useLang } from '../i18n';
-import { formatDate } from '../model/dates';
+import { formatDateShort } from '../model/dates';
 import { initials } from './ui';
 import { IconFit, IconMinus, IconPlus, IconTarget } from './icons';
 
@@ -193,10 +193,9 @@ const PersonNode = memo(function PersonNode({ n, p, selected, lod, lang }: { n: 
   if (!p) return null;
   const c = SEX_COLORS[p.sex];
   const clip = `c-${n.key.replace(/[^a-zA-Z0-9]/g, '')}`;
-  const b = formatDate(p.birth?.date, lang, true);
-  const d = formatDate(p.death?.date, lang, true);
+  const b = formatDateShort(p.birth?.date, lang);
+  const d = formatDateShort(p.death?.date, lang);
   const dead = !!d || p.living === false;
-  const dates = b || d ? `${b ? `* ${b}` : ''}${b && d ? '  ' : ''}${d ? `† ${d}` : dead && !d ? '  †' : ''}` : dead ? '†' : '';
   const name = p.given || (p.surname ? '' : t('unnamed'));
   return (
     <g transform={`translate(${n.x} ${n.y})`} opacity={n.dup ? 0.72 : 1}>
@@ -206,13 +205,14 @@ const PersonNode = memo(function PersonNode({ n, p, selected, lod, lang }: { n: 
       {lod === 0 ? (
         <text x={W / 2} y={H / 2 + 9} textAnchor="middle" fontSize={26} fontWeight={700} fill={c.strong}>{cut(p.surname || p.given, 10)}</text>
       ) : (<>
-        <clipPath id={clip}><circle cx={34} cy={H / 2} r={24} /></clipPath>
-        <circle cx={34} cy={H / 2} r={25.5} fill="#fff" stroke={c.stroke} strokeWidth={1.5} />
-        {url ? <image href={url} x={10} y={H / 2 - 24} width={48} height={48} clipPath={`url(#${clip})`} preserveAspectRatio="xMidYMid slice" />
-          : <text x={34} y={H / 2 + 6} textAnchor="middle" fontSize={17} fontWeight={650} fill={c.strong}>{initials(p)}</text>}
-        <text x={68} y={22} fontSize={14} fontWeight={650} fill="#2b2722">{cut(name, 15)}</text>
-        <text x={68} y={39} fontSize={13} fontWeight={500} fill="#2b2722">{cut(p.surname, 15)}</text>
-        {lod === 2 && <text x={68} y={56} fontSize={11.5} fill="#5c554b">{cut(dates, 22)}</text>}
+        <clipPath id={clip}><circle cx={37} cy={H / 2} r={27} /></clipPath>
+        <circle cx={37} cy={H / 2} r={28.5} fill="#fff" stroke={c.stroke} strokeWidth={1.5} />
+        {url ? <image href={url} x={10} y={H / 2 - 27} width={54} height={54} clipPath={`url(#${clip})`} preserveAspectRatio="xMidYMid slice" />
+          : <text x={37} y={H / 2 + 6} textAnchor="middle" fontSize={18} fontWeight={650} fill={c.strong}>{initials(p)}</text>}
+        <text x={74} y={23} fontSize={14.5} fontWeight={650} fill="#2b2722">{cut(name, 14)}</text>
+        <text x={74} y={41} fontSize={13.5} fontWeight={500} fill="#2b2722">{cut(p.surname, 15)}</text>
+        {lod === 2 && b && <text x={74} y={61} fontSize={12} fill="#4f493f">* {cut(b, 16)}</text>}
+        {lod === 2 && (d || dead) && <text x={74} y={b ? 77 : 61} fontSize={12} fill="#4f493f">† {cut(d, 16)}</text>}
       </>)}
       {n.moreUp && <g transform={`translate(${W / 2} -1)`}><circle r={9} fill="#fff" stroke={c.stroke} strokeWidth={1.5} /><path d="M-4 2 0 -3 4 2" stroke={c.strong} strokeWidth={2} fill="none" /></g>}
       {n.moreDown && <g transform={`translate(${W / 2} ${H + 1})`}><circle r={9} fill="#fff" stroke={c.stroke} strokeWidth={1.5} /><path d="M-4 -2 0 3 4 -2" stroke={c.strong} strokeWidth={2} fill="none" /></g>}

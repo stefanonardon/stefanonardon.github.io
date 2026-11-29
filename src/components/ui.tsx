@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { t, useLang } from '../i18n';
 import type { DateQual, GenDate, Person } from '../model/types';
-import { formatDate, formatPartial, parsePartial } from '../model/dates';
+import { formatDate, formatDateShort, formatPartial, parsePartial } from '../model/dates';
 import { primaryPhotoOf, useMediaUrl } from '../model/media';
 import { SEX_COLORS, displayName, searchPersons } from '../model/relations';
 import { useDoc } from '../model/store';
-import { IconClose, IconSearch } from './icons';
+import { IconCamera, IconClose, IconImage, IconSearch } from './icons';
 
 export function Modal(props: { title: ReactNode; onClose: () => void; children: ReactNode; footer?: ReactNode; wide?: boolean; dialog?: boolean }) {
   useEffect(() => {
@@ -56,8 +56,8 @@ export function Avatar({ person, size = 'big' }: { person?: Person; size?: 'big'
 }
 
 export function lifeSpan(p: Person, lang: 'it' | 'de', full = false): string {
-  const b = formatDate(p.birth?.date, lang, !full);
-  const d = formatDate(p.death?.date, lang, !full);
+  const b = full ? formatDate(p.birth?.date, lang) : formatDateShort(p.birth?.date, lang);
+  const d = full ? formatDate(p.death?.date, lang) : formatDateShort(p.death?.date, lang);
   if (!b && !d) return '';
   if (full) return [b && `* ${b}${p.birth?.place ? ` · ${p.birth.place}` : ''}`, d && `† ${d}${p.death?.place ? ` · ${p.death.place}` : ''}`].filter(Boolean).join('\n');
   return `${b || '?'} – ${d || (p.living === false ? '?' : '')}`.replace(/ – $/, '');
@@ -188,4 +188,30 @@ export function PersonPicker({ exclude, onPick, autoFocus = true }: { exclude?: 
       </div>
     </div>
   );
+}
+
+/** Due pulsanti: scatta con la fotocamera o scegli dalla galleria. */
+export function PhotoButtons({ onFiles, variant = 'btn', busy }: { onFiles: (files: File[]) => void; variant?: 'btn' | 'icon' | 'tile'; busy?: boolean }) {
+  const cam = useRef<HTMLInputElement>(null);
+  const gal = useRef<HTMLInputElement>(null);
+  const pick = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = Array.from(e.target.files ?? []);
+    e.target.value = '';
+    if (f.length) onFiles(f);
+  };
+  const items = [
+    { ref: cam, icon: <IconCamera />, label: t('takePhoto') },
+    { ref: gal, icon: <IconImage />, label: t('choosePhoto') },
+  ];
+  return (<>
+    {items.map((it, i) => variant === 'tile' ? (
+      <button key={i} type="button" className="addtile" disabled={busy} onClick={() => it.ref.current?.click()}>{it.icon}{busy ? t('working') : it.label}</button>
+    ) : variant === 'icon' ? (
+      <button key={i} type="button" className="icon-btn" disabled={busy} title={it.label} aria-label={it.label} onClick={() => it.ref.current?.click()}>{it.icon}</button>
+    ) : (
+      <button key={i} type="button" className="btn small" disabled={busy} onClick={() => it.ref.current?.click()}>{it.icon}{it.label}</button>
+    ))}
+    <input ref={cam} type="file" accept="image/*" capture="environment" hidden onChange={pick} />
+    <input ref={gal} type="file" accept="image/*" multiple hidden onChange={pick} />
+  </>);
 }

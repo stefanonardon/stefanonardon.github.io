@@ -4,7 +4,8 @@ import type { ChildRel, GenDate, Person } from '../model/types';
 import { linkRelative, suggestNew, type RelKind } from '../model/actions';
 import { getIndex, partnerOf, unionColor, displayName } from '../model/relations';
 import { newPerson, useDoc } from '../model/store';
-import { DateInput, Modal, PersonPicker, SexPicker, TextField } from './ui';
+import { Avatar, DateInput, Modal, PersonPicker, PhotoButtons, SexPicker, TextField } from './ui';
+import { storeFile } from '../model/media';
 
 const TITLES: Record<RelKind, Key> = {
   father: 'newFather', mother: 'newMother', spouse: 'newSpouse', child: 'newChild', sibling: 'newSibling', free: 'newPerson',
@@ -24,6 +25,7 @@ export function QuickAdd({ kind, anchorId, presetUnion, onClose, onCreated }: {
   const [p, setP] = useState<Person>(init);
   const [rel, setRel] = useState<ChildRel>('bio');
   const [count, setCount] = useState(0);
+  const [busy, setBusy] = useState(false);
   const set = (patch: Partial<Person>) => setP((x) => ({ ...x, ...patch }));
 
   const exclude = useMemo(() => new Set(anchorId ? [anchorId] : []), [anchorId]);
@@ -41,7 +43,7 @@ export function QuickAdd({ kind, anchorId, presetUnion, onClose, onCreated }: {
     onCreated(id);
   };
   const multi = kind === 'child' || kind === 'sibling';
-  const canSave = !!(p.given.trim() || p.surname.trim());
+  const canSave = !busy && !!(p.given.trim() || p.surname.trim() || p.photos?.length);
 
   return (
     <Modal title={<>{t(TITLES[kind])}{anchor ? <span style={{ fontWeight: 400, color: 'var(--ink-2)' }}> · {displayName(anchor, t('unnamed'))}</span> : null}</>}
@@ -83,6 +85,20 @@ export function QuickAdd({ kind, anchorId, presetUnion, onClose, onCreated }: {
         <PersonPicker exclude={exclude} onPick={pickExisting} />
       ) : (
         <div key={p.id}>
+          <div className="field">
+            <label>{t('photos')}</label>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+              <Avatar person={p} />
+              <PhotoButtons busy={busy} onFiles={async (files) => {
+                setBusy(true);
+                try {
+                  const ids: string[] = [];
+                  for (const f of files) ids.push((await storeFile(f, f.name || 'foto.jpg', true)).id);
+                  setP((x) => ({ ...x, photos: [...(x.photos ?? []), ...ids], primaryPhoto: x.primaryPhoto ?? ids[0] }));
+                } finally { setBusy(false); }
+              }} />
+            </div>
+          </div>
           <SexPicker value={p.sex} onChange={(sex) => set({ sex })} />
           <div className="row wrap">
             <TextField label={t('given')} value={p.given} onChange={(given) => set({ given })} autoFocus />
