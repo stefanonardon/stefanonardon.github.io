@@ -1,5 +1,6 @@
 import type { ChildRel, EventInfo, GenDate, Person, TreeDoc, Union, UnionType } from '../model/types';
-import { emptyDoc, newId } from '../model/types';
+import { emptyDoc, newId, type Prov } from '../model/types';
+import { normalizeProv } from '../model/normalize';
 import { fromGedcomDate, toGedcomDate } from '../model/dates';
 import { isLiving } from '../model/relations';
 
@@ -15,7 +16,7 @@ export interface ExportOptions {
 }
 
 const EXT_BASE = 'https://albero-di-famiglia.app/ged/';
-const EXT_TAGS = ['_UTYPE', '_CEMETERY', '_PARISH', '_RITE', '_LIVING'];
+const EXT_TAGS = ['_UTYPE', '_CEMETERY', '_PARISH', '_RITE', '_LIVING', '_TREEID', '_OWNER', '_PROV'];
 
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 
@@ -58,6 +59,16 @@ export function exportGedcom(doc: TreeDoc, opts: ExportOptions): string {
   w.line(1, 'SOUR', 'ALBERO_DI_FAMIGLIA'); w.line(2, 'NAME', 'Albero di famiglia');
   w.line(1, 'DATE', `${now.getDate()} ${MONTHS[now.getMonth()]} ${now.getFullYear()}`);
   if (doc.name) w.line(1, 'NOTE', doc.name);
+  // identità dell'albero: serve a chi lo collega al proprio per riconoscerlo alle importazioni successive
+  if (doc.treeId) w.line(1, '_TREEID', doc.treeId);
+  if (doc.owner) w.line(1, '_OWNER', doc.owner);
+  /** provenienza in JSON su una riga; "by" vuoto = chi cura questo albero */
+  const provJson = (prov?: Prov) => {
+    if (!prov || !Object.keys(prov).length) return undefined;
+    const out: Prov = {};
+    for (const [k, e] of Object.entries(prov)) out[k] = { by: e.by || doc.owner || '', at: e.at };
+    return JSON.stringify(out);
+  };
 
   const usedMedia: ExportMedia[] = [];
   const mediaRef = (id: string) => {
@@ -77,6 +88,7 @@ export function exportGedcom(doc: TreeDoc, opts: ExportOptions): string {
   for (const p of ordered) {
     const hide = hidden(p);
     w.line(0, 'INDI', undefined, pid.get(p.id));
+    w.line(1, 'UID', p.id);
     const name = `${p.given ?? ''} /${p.surname ?? ''}/`.trim();
     w.line(1, 'NAME', name);
     if (p.given) w.line(2, 'GIVN', p.given);
@@ -118,6 +130,8 @@ export function exportGedcom(doc: TreeDoc, opts: ExportOptions): string {
         if (e.note) w.line(2, 'NOTE', e.note);
       }
       if (p.notes?.trim()) w.line(1, 'NOTE', p.notes.trim());
+      if (p.sources?.trim()) { w.line(1, 'SOUR', '@VOID@'); w.line(2, 'PAGE', p.sources.trim()); }
+      const pj = provJson(p.prov); if (pj) w.line(1, '_PROV', pj);
       const photos = [...(p.photos ?? [])];
       if (p.primaryPhoto && photos.includes(p.primaryPhoto)) {
         photos.splice(photos.indexOf(p.primaryPhoto), 1); photos.unshift(p.primaryPhoto);
@@ -139,6 +153,7 @@ export function exportGedcom(doc: TreeDoc, opts: ExportOptions): string {
 
   for (const u of Object.values(doc.unions)) {
     w.line(0, 'FAM', undefined, fid.get(u.id));
+    w.line(1, 'UID', u.id);
     const partners = u.partners.map((x) => doc.persons[x]).filter(Boolean);
     let [h, wf] = partners;
     if (h && wf && h.sex === 'F' && wf.sex !== 'F') [h, wf] = [wf, h];
@@ -166,11 +181,13 @@ export function exportGedcom(doc: TreeDoc, opts: ExportOptions): string {
         if (u.end.place) w.line(2, 'PLAC', u.end.place);
       }
       if (u.notes?.trim()) w.line(1, 'NOTE', u.notes.trim());
+      const uj = provJson(u.prov); if (uj) w.line(1, '_PROV', uj);
     }
   }
 
   usedMedia.forEach((m) => {
     w.line(0, 'OBJE', undefined, mid.get(m.id));
+    w.line(1, 'UID', m.id);
     w.line(1, 'FILE', m.path);
     w.line(2, 'FORM', m.mime || 'application/octet-stream');
     if (m.mime.startsWith('image/')) w.line(3, 'MEDI', 'PHOTO');
@@ -217,21 +234,37 @@ const val = (n: GNode | undefined, tag: string) => (n ? child(n, tag)?.value.tri
 
 export interface ImportedMedia { id: string; path: string; mime?: string; title?: string }
 export interface ImportResult { doc: TreeDoc; media: ImportedMedia[] }
+export interface ImportOptions {
+  /** true per il file di un parente: chi non ha un UID riceve un id legato al file ("~@I12@"), non uno nuovo */
+  foreignIds?: boolean;
+}
 
-export function importGedcom(text: string): ImportResult {
+export function importGedcom(text: string, opts: ImportOptions = {}): ImportResult {
   const roots = parseLines(text);
   const doc = emptyDoc();
   const notes = new Map<string, string>();
   const objs = new Map<string, ImportedMedia>();
   const usedMedia = new Map<string, ImportedMedia>();
   const now = Date.now();
+  const sources = new Map<string, string>();
+  const taken = new Set<string>();
+  /** identificativo stabile: UID (GEDCOM 7) o _UID (altri programmi), altrimenti legato al file o nuovo */
+  const stableId = (n: GNode, prefix: string, local: string) => {
+    const uid = (val(n, 'UID') ?? val(n, '_UID'))?.replace(/\s+/g, '');
+    let id = uid && !taken.has(uid) ? uid : opts.foreignIds ? `~${local}` : newId(prefix);
+    if (taken.has(id)) id = newId(prefix);
+    taken.add(id);
+    return id;
+  };
+  const provOf = (n: GNode) => { try { return normalizeProv(JSON.parse(val(n, '_PROV') ?? 'null')); } catch { return undefined; } };
 
   for (const r of roots) {
     if ((r.tag === 'NOTE' || r.tag === 'SNOTE') && r.xref) notes.set(r.xref, r.value);
     if (r.tag === 'OBJE' && r.xref) {
       const f = child(r, 'FILE');
-      if (f) objs.set(r.xref, { id: newId('M'), path: f.value.trim(), mime: val(f, 'FORM') ?? val(r, 'FORM'), title: val(f, 'TITL') ?? val(r, 'TITL') });
+      if (f) objs.set(r.xref, { id: stableId(r, 'M', `m:${f.value.trim()}`), path: f.value.trim(), mime: val(f, 'FORM') ?? val(r, 'FORM'), title: val(f, 'TITL') ?? val(r, 'TITL') });
     }
+    if (r.tag === 'SOUR' && r.xref) sources.set(r.xref, val(r, 'TITL') ?? val(r, 'ABBR') ?? r.value ?? '');
   }
   const noteText = (n: GNode) => (n.value.match(/^@[^@]+@$/) ? notes.get(n.value) ?? '' : n.value);
   const allNotes = (n: GNode) => [...childrenOf(n, 'NOTE'), ...childrenOf(n, 'SNOTE')].map(noteText).filter(Boolean).join('\n\n') || undefined;
@@ -245,15 +278,19 @@ export function importGedcom(text: string): ImportResult {
     if (n.value.match(/^@[^@]+@$/)) return objs.get(n.value);
     const f = child(n, 'FILE');
     if (!f) return undefined;
-    return { id: newId('M'), path: f.value.trim(), mime: val(f, 'FORM') ?? val(n, 'FORM'), title: val(n, 'TITL') ?? val(f, 'TITL') };
+    return { id: stableId(n, 'M', `m:${f.value.trim()}`), path: f.value.trim(), mime: val(f, 'FORM') ?? val(n, 'FORM'), title: val(n, 'TITL') ?? val(f, 'TITL') };
   };
 
   const pmap = new Map<string, Person>();
   const head = roots.find((r) => r.tag === 'HEAD');
-  if (head) { const n = val(head, 'NOTE'); if (n && n.length < 80) doc.name = n; }
+  if (head) {
+    const n = val(head, 'NOTE'); if (n && n.length < 80) doc.name = n;
+    const tid = val(head, '_TREEID'); if (tid) doc.treeId = tid;
+    const own = val(head, '_OWNER'); if (own) doc.owner = own;
+  }
 
   for (const r of roots.filter((r) => r.tag === 'INDI' && r.xref)) {
-    const p: Person = { id: newId('I'), sex: 'U', given: '', surname: '', created: now, updated: now };
+    const p: Person = { id: stableId(r, 'I', r.xref!), sex: 'U', given: '', surname: '', created: now, updated: now };
     const names = childrenOf(r, 'NAME');
     names.forEach((nm, i) => {
       const type = val(nm, 'TYPE')?.toUpperCase();
@@ -303,6 +340,14 @@ export function importGedcom(text: string): ImportResult {
     }
     if (events.length) p.events = events;
     p.notes = allNotes(r);
+    // fonti: "SOUR @VOID@ / PAGE" scritto da quest'app, oppure i titoli delle fonti di altri programmi
+    const src = childrenOf(r, 'SOUR').map((s) => {
+      const page = val(s, 'PAGE');
+      const title = s.value.match(/^@[^@]+@$/) ? sources.get(s.value) : s.value;
+      return [title, page].filter((x) => x && x !== '@VOID@').join(', ');
+    }).filter(Boolean);
+    if (src.length) p.sources = [...new Set(src)].join('\n');
+    const prov = provOf(r); if (prov) p.prov = prov;
     for (const o of childrenOf(r, 'OBJE')) {
       const m = mediaOf(o);
       if (!m) continue;
@@ -340,7 +385,8 @@ export function importGedcom(text: string): ImportResult {
       return { id: p.id, rel };
     }).filter(Boolean) as Union['children'];
     if (!partners.length && !children.length) continue;
-    const u: Union = { id: newId('F'), partners, type: 'marriage', children, created: now + fams, updated: now };
+    const u: Union = { id: stableId(r, 'F', r.xref!), partners, type: 'marriage', children, created: now + fams, updated: now };
+    const uprov = provOf(r); if (uprov) u.prov = uprov;
     fams++;
     const utype = val(r, '_UTYPE')?.toLowerCase() as UnionType | undefined;
     const marr = child(r, 'MARR');
