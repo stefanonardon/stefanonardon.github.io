@@ -201,7 +201,7 @@ Sezione "Lettura lapidi online":
 
 - campo password `sk-ant-…` con **Salva** (chiave `anthropic_key` nel `localStorage`; un campo vuoto la cancella);
 - testo: *"Crea la chiave su console.anthropic.com, nella sezione API Keys, e ricarica un po' di credito. Ogni lapide costa circa 2 centesimi."*
-- La chiave **non** va sincronizzata su Google Drive né esportata.
+- La chiave **non** va inclusa nel backup né esportata.
 
 ---
 
@@ -284,7 +284,7 @@ Per ogni persona non "Non inserire":
 8. **Legami**, se la casella è attiva:
    - `spouse`: si crea un'unione (matrimonio) se tra i due non ne esiste già una;
    - `parent`: se il figlio è già in un'unione di quel genitore non si fa nulla; altrimenti si cerca l'unione del genitore con il coniuge indicato sulla lapide (o, se manca, un'unione con il solo genitore) e si aggiunge il figlio come biologico; se non esiste si crea.
-9. Tutto viene scritto con **un solo passo** dello store (`putMany`): un solo "Annulla" riporta indietro l'intera lapide, e la sincronizzazione con Drive parte da sola.
+9. Tutto viene scritto con **un solo passo** dello store (`putMany`): un solo "Annulla" riporta indietro l'intera lapide. I dati (foto della lapide compresa) finiscono nel prossimo backup fatto da "Dati".
 
 ---
 

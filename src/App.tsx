@@ -12,11 +12,10 @@ import { QuickAdd } from './components/QuickAdd';
 import { Settings } from './components/Settings';
 import { Avatar, lifeSpan, Modal, PersonPicker, PhotoButtons, PlacesDatalist } from './components/ui';
 import { addPhotos } from './model/media';
-import { ConflictsModal, SyncButton } from './components/SyncUI';
-import { initSync } from './sync/sync';
+import { BackupNotice, DataPanel } from './components/DataPanel';
 import { LapideScanner } from './components/LapideScanner';
 import {
-  IconClose, IconEdit, IconStone, IconFamily, IconGear, IconHome, IconList, IconPlus, IconTarget, IconTree, IconUndo, IconUp,
+  IconClose, IconData, IconEdit, IconStone, IconFamily, IconGear, IconHome, IconList, IconPlus, IconTarget, IconTree, IconUndo, IconUp,
 } from './components/icons';
 
 type View = 'family' | 'full' | 'list';
@@ -44,7 +43,7 @@ export function App() {
   const [[upGen, downGen], setGensState] = useState(readGens);
   const [centerToken, setCenterToken] = useState(0);
   const [toastMsg, setToastMsg] = useState<string>();
-  const [showConflicts, setShowConflicts] = useState(false);
+  const [data, setData] = useState(false);
   const [lapide, setLapide] = useState(false);
   const toastTimer = useRef<ReturnType<typeof setTimeout>>();
 
@@ -52,10 +51,6 @@ export function App() {
     setToastMsg(s);
     clearTimeout(toastTimer.current);
     toastTimer.current = setTimeout(() => setToastMsg(undefined), 3500);
-  }, []);
-  useEffect(() => {
-    initSync((m) => toast(m === 'access_denied' ? t('accessDenied') : t('syncError', { e: m.replace('error:', '') })));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const setGens = (u: number, d: number) => {
     setGensState([u, d]);
@@ -109,7 +104,7 @@ export function App() {
         <div className="brand"><img src={iconUrl} alt="" /><span>{doc.name || t('appName')}</span></div>
         <nav className="tabs"><Tabs view={view} onChange={switchView} /></nav>
         <div className="top-actions">
-          <SyncButton onConflicts={() => setShowConflicts(true)} />
+          <button className="icon-btn" onClick={() => setData(true)} title={t('data')} aria-label={t('data')}><IconData /></button>
           <button className="icon-btn" disabled={!canUndo} onClick={undo} title={t('undo')} aria-label={t('undo')}><IconUndo /></button>
           <button className="icon-btn" onClick={() => setLapide(true)} title={t('lapideTitle')} aria-label={t('lapideTitle')}><IconStone /></button>
           <button className="icon-btn primary" onClick={() => openAdd('free')} title={t('addPerson')} aria-label={t('addPerson')}><IconPlus /></button>
@@ -117,6 +112,7 @@ export function App() {
         </div>
       </header>
 
+      <BackupNotice onExport={() => setData(true)} />
       <main className="main">
         {count === 0 ? (
           <div className="empty">
@@ -125,7 +121,7 @@ export function App() {
               <h1>{t('emptyTitle')}</h1>
               <p>{t('emptyText')}</p>
               <button className="btn primary" onClick={() => openAdd('free')}><IconPlus />{t('startHere')}</button>
-              <button className="btn" onClick={() => setSettings(true)}>{t('emptyImport')}</button>
+              <button className="btn" onClick={() => setData(true)}>{t('emptyRestore')}</button>
             </div>
           </div>
         ) : view === 'list' ? (
@@ -180,7 +176,9 @@ export function App() {
             goFocus(id);
           }
         }} />}
-      {settings && <Settings onClose={() => setSettings(false)} toast={toast} upGen={upGen} downGen={downGen} setGens={setGens} />}
+      {settings && <Settings onClose={() => setSettings(false)} toast={toast} upGen={upGen} downGen={downGen} setGens={setGens}
+        onOpenData={() => { setSettings(false); setData(true); }} />}
+      {data && <DataPanel onClose={() => setData(false)} toast={toast} />}
       {pickRoot && (
         <Modal title={t('progenitor')} onClose={() => setPickRoot(false)}>
           <PersonPicker onPick={(id) => { setRootId(id); setPickRoot(false); setCenterToken((x) => x + 1); }} />
@@ -188,7 +186,6 @@ export function App() {
       )}
       {lapide && <LapideScanner onClose={() => setLapide(false)} openSettings={() => { setLapide(false); setSettings(true); }}
         onDone={(ids) => { setLapide(false); toast(t('lapideDone')); if (ids[0]) goFocus(ids[0]); }} />}
-      {showConflicts && <ConflictsModal onClose={() => setShowConflicts(false)} />}
       {toastMsg && <div className="toast" role="status">{toastMsg}</div>}
     </div>
   );

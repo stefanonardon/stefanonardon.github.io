@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { emptyDoc, newId, type ChildRel, type Person, type TreeDoc, type Union } from './types';
 import { loadDoc, saveDoc } from './db';
+import { normalizeDoc } from './normalize';
 
 let doc: TreeDoc = emptyDoc();
 let loaded = false;
@@ -11,11 +12,33 @@ let saveTimer: ReturnType<typeof setTimeout> | undefined;
 
 function emit() { listeners.forEach((f) => f()); }
 
-export async function initStore() {
-  const d = await loadDoc();
-  if (d) doc = d;
+/** Carica l'albero salvato su questo dispositivo. Restituisce false se l'archivio non è leggibile. */
+export async function initStore(): Promise<boolean> {
+  let ok = true;
+  try {
+    const d = await loadDoc();
+    if (d) doc = normalizeDoc(d) ?? doc;
+  } catch (e) {
+    console.error('load failed', e);
+    ok = false;
+    setStorageOk(false);
+  }
   loaded = true;
   emit();
+  return ok;
+}
+
+/* ---------- l'archivio del dispositivo funziona? ---------- */
+let storageOk = true;
+const storageListeners = new Set<() => void>();
+function setStorageOk(v: boolean) {
+  if (v === storageOk) return;
+  storageOk = v;
+  storageListeners.forEach((f) => f());
+}
+/** false se i dati non si possono salvare sul dispositivo (restano solo finché la pagina è aperta). */
+export function useStorageOk(): boolean {
+  return useSyncExternalStore((cb) => { storageListeners.add(cb); return () => storageListeners.delete(cb); }, () => storageOk);
 }
 
 export function isLoaded() { return loaded; }
@@ -33,28 +56,19 @@ export function useCanUndo(): boolean {
 }
 function undoChanged() { undoVersion++; undoListeners.forEach((f) => f()); }
 
-const changeListeners = new Set<() => void>();
-/** Avvisa (es. la sincronizzazione) a ogni modifica fatta dall'utente. */
-export function onLocalChange(f: () => void) { changeListeners.add(f); return () => changeListeners.delete(f); }
-
 /** Salva subito su questo dispositivo ciò che è in attesa. */
 export async function flushPersist() {
   clearTimeout(saveTimer);
-  await saveDoc(doc);
+  await persist();
 }
 
-/** Inserisce il risultato della sincronizzazione (non annullabile con "Annulla"). */
-export function applySynced(next: TreeDoc) {
-  doc = next;
-  undoStack.length = 0;
-  undoChanged();
-  schedulePersist();
-  emit();
+function persist() {
+  return saveDoc(doc).then(() => setStorageOk(true), (e) => { console.error('save failed', e); setStorageOk(false); });
 }
 
 function schedulePersist() {
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => { saveDoc(doc).catch((e) => console.error('save failed', e)); }, 300);
+  saveTimer = setTimeout(() => { persist(); }, 300);
 }
 
 /**
@@ -75,7 +89,6 @@ export function commit(next: TreeDoc, coalesceKey?: string) {
   doc = { ...next, updated: now };
   schedulePersist();
   emit();
-  changeListeners.forEach((f) => f());
 }
 
 export function undo() {
@@ -85,7 +98,6 @@ export function undo() {
   undoChanged();
   schedulePersist();
   emit();
-  changeListeners.forEach((f) => f());
 }
 
 /** Sostituisce l'intero documento (import, nuovo albero). Svuota la cronologia. */
@@ -95,7 +107,6 @@ export function replaceDoc(next: TreeDoc) {
   undoChanged();
   schedulePersist();
   emit();
-  changeListeners.forEach((f) => f());
 }
 
 /* ---------- operazioni ---------- */

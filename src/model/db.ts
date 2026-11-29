@@ -45,3 +45,11 @@ export const putMedia = (m: MediaRecord) => run<IDBValidKey>('media', 'readwrite
 export const deleteMedia = (id: string) => run<undefined>('media', 'readwrite', (s) => s.delete(id));
 export const allMediaIds = () => run<IDBValidKey[]>('media', 'readonly', (s) => s.getAllKeys()) as Promise<string[]>;
 export const clearMedia = () => run<undefined>('media', 'readwrite', (s) => s.clear());
+
+/* dati di servizio del backup: date dell'ultimo export e del primo uso, copia prima dell'ultimo import */
+export interface BackupMeta { firstUse?: number; lastExport?: number }
+export interface Snapshot { at: number; doc: TreeDoc }
+export const loadMeta = () => run<BackupMeta | undefined>('docs', 'readonly', (s) => s.get('meta'));
+export const saveMeta = (m: BackupMeta) => run<IDBValidKey>('docs', 'readwrite', (s) => s.put(m, 'meta'));
+export const loadPrev = () => run<Snapshot | undefined>('docs', 'readonly', (s) => s.get('prev'));
+export const savePrev = (p: Snapshot) => run<IDBValidKey>('docs', 'readwrite', (s) => s.put(p, 'prev'));

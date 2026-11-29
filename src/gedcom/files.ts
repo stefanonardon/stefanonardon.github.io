@@ -1,6 +1,6 @@
 import { strToU8, unzipSync, zipSync } from 'fflate';
 import type { TreeDoc } from '../model/types';
-import { getMedia, clearMedia } from '../model/db';
+import { getMedia } from '../model/db';
 import { storeFile } from '../model/media';
 import { exportGedcom, importGedcom, type ExportMedia } from './gedcom';
 import { isLiving } from '../model/relations';
@@ -62,16 +62,6 @@ export async function buildGedcom(doc: TreeDoc, hideLiving: boolean): Promise<Bl
   return new Blob([exportGedcom(doc, { hideLiving, mediaPath: (id) => meta.get(id) })], { type: 'text/plain;charset=utf-8' });
 }
 
-export function download(blob: Blob, name: string) {
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = name;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-}
-
 function decodeText(bytes: Uint8Array): string {
   // GEDCOM 7 è UTF-8; i vecchi file possono essere ANSI/Latin-1
   try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { return new TextDecoder('windows-1252').decode(bytes); }
@@ -95,7 +85,7 @@ export async function importFile(file: File): Promise<TreeDoc> {
   }
   if (!/^﻿?\s*0\s+HEAD/.test(text)) throw new Error('non è un file GEDCOM');
   const { doc, media } = importGedcom(text);
-  await clearMedia();
+  // i file già presenti non si cancellano: servono se l'utente torna allo stato prima dell'import
   const byLower = new Map(Object.keys(entries).map((k) => [decodeURIComponent(k).toLowerCase().replace(/\\/g, '/'), k]));
   const keep = new Set<string>();
   for (const m of media) {

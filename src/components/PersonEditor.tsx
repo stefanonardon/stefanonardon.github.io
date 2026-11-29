@@ -295,6 +295,12 @@ function PhotosSection({ p }: { p: Person }) {
 
 function PhotoTile({ id, primary, onPrimary, onDelete }: { id: string; primary: boolean; onPrimary: () => void; onDelete: () => void }) {
   const url = useMediaUrl(id, true);
+  const [missing, setMissing] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    getMedia(id).then((m) => { if (alive) setMissing(!m); }, () => { if (alive) setMissing(true); });
+    return () => { alive = false; };
+  }, [id]);
   const open = async () => {
     const m = await getMedia(id);
     if (m) window.open(URL.createObjectURL(m.blob), '_blank');
@@ -302,6 +308,7 @@ function PhotoTile({ id, primary, onPrimary, onDelete }: { id: string; primary: 
   return (
     <div className={`photo${primary ? ' primary' : ''}`}>
       {url && <img src={url} alt="" onClick={open} />}
+      {!url && missing && <span className="hint" style={{ padding: 8, display: 'block', textAlign: 'center' }}>{t('fileMissing')}</span>}
       {primary && <span className="badge">{t('primary')}</span>}
       <div className="ph-actions">
         {!primary ? <button onClick={onPrimary}>{t('setPrimary')}</button> : <span />}
@@ -318,7 +325,7 @@ function AttachmentsSection({ p }: { p: Person }) {
   const listKey = list.join(',');
   useEffect(() => {
     let alive = true;
-    Promise.all(list.map(async (m) => [m, (await getMedia(m))?.name ?? m] as const)).then((e) => { if (alive) setNames(Object.fromEntries(e)); });
+    Promise.all(list.map(async (m) => [m, (await getMedia(m).catch(() => undefined))?.name ?? t('fileMissing')] as const)).then((e) => { if (alive) setNames(Object.fromEntries(e)); });
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [listKey]);

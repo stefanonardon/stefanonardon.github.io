@@ -6,9 +6,12 @@
 - Lingue: **italiano e tedesco**, con la scelta nelle impostazioni e la possibilità di aggiungerne altre.
 
 ## Dati e sincronizzazione
-- Archiviazione su **Google Drive**, predisposta per aggiungere altri servizi in futuro.
-- **Funziona offline**, sincronizza al ritorno della connessione.
-- Conflitti: le modifiche a campi diversi si uniscono da sole; se lo stesso campo è stato cambiato in due modi, l'app chiede quale tenere.
+- I dati restano **sul dispositivo** (IndexedDB del browser), nessun server e nessun collegamento a servizi esterni.
+- **Backup manuale** come nel Cockpit: pulsante "Dati" → "Esporta file (.json)" → su Android si apre il menu di condivisione e si sceglie Drive. Formato `{app:"albero", version, exported, name, homePerson, items:[{kind:"person"|"union", …}], attachments?}`; gli allegati sono data URL base64, solo se si spunta "Includi foto e allegati".
+- Anche "Esporta tabella (.csv)" e "Copia dati" (senza allegati).
+- Import: "Unisci ai dati attuali" (per id uguale vince il backup) o "Sostituisci tutto" (conferma in due tocchi). Prima di ogni import o cancellazione si salva una copia: "Torna allo stato prima dell'ultimo import".
+- Promemoria nella schermata principale: nessun backup dopo 2 giorni dal primo uso, o ultimo backup più vecchio di 14 giorni.
+- **Funziona offline.**
 - Cifratura dei file **facoltativa**, spenta all'inizio.
 
 ## Persone
@@ -49,6 +52,6 @@
 - A ogni export o condivisione l'app chiede: "Nascondere i dati dei viventi?" (Sì / No, condividi tutto).
 
 ## Tappe di sviluppo
-1. **Base:** persone, unioni, figli, colori, foto, note, viste, italiano e tedesco, offline, Google Drive, GEDCOM.
+1. **Base:** persone, unioni, figli, colori, foto, note, viste, italiano e tedesco, offline, backup su file (da salvare su Drive), GEDCOM.
 2. **Lapidi:** lettura delle lapidi, GPS, cifratura facoltativa.
 3. **Parenti:** collegamento tra alberi, fonti, foto di gruppo, stampa.

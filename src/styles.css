@@ -258,3 +258,16 @@ details.section[open] > summary::before { transform: rotate(90deg); }
 .conflictrow { display: flex; flex-direction: column; gap: 4px; }
 .cf-label { font-size: 13px; font-weight: 600; }
 .conflictrow .seg button { font-size: 13px; text-align: left; justify-content: flex-start; }
+
+/* ---- avvisi e backup ---- */
+.notice {
+  display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 10px;
+  background: var(--accent-soft); color: var(--accent-2); font-size: 14px; line-height: 1.35;
+}
+.notice span { flex: 1; min-width: 0; }
+.notice .btn { flex: none; }
+.notice.warn { background: #fbe9e7; color: #8a2f28; }
+.top-notice { border-radius: 0; border-bottom: 1px solid var(--line); z-index: 4; }
+.btn.armed { background: var(--danger); border-color: var(--danger); color: #fff; }
+label.btn { cursor: pointer; justify-content: center; }
+label.btn.disabled { opacity: .5; pointer-events: none; }
