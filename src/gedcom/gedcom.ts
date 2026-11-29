@@ -97,13 +97,14 @@ export function exportGedcom(doc: TreeDoc, opts: ExportOptions): string {
       const dead = p.living === false || !!(p.death && (p.death.date || p.death.place));
       w.event(1, 'DEAT', p.death, p.death?.cause ? (l) => w.line(l, 'CAUS', p.death!.cause) : undefined, dead);
       w.event(1, 'BURI', p.burial, p.burial?.cemetery || p.burial?.gps ? (l) => {
-        if (p.burial!.cemetery) w.line(l, '_CEMETERY', p.burial!.cemetery);
+        // MAP deve stare subito sotto PLAC (che l'evento scrive per ultimo), poi il cimitero
         if (p.burial!.gps) {
-          if (!p.burial!.place) w.line(l, 'PLAC', p.burial!.cemetery || '?');
+          if (!p.burial!.place?.trim()) w.line(l, 'PLAC', p.burial!.cemetery || '?');
           w.line(l + 1, 'MAP');
           w.line(l + 2, 'LATI', (p.burial!.gps.lat >= 0 ? 'N' : 'S') + Math.abs(p.burial!.gps.lat));
           w.line(l + 2, 'LONG', (p.burial!.gps.lon >= 0 ? 'E' : 'W') + Math.abs(p.burial!.gps.lon));
         }
+        if (p.burial!.cemetery) w.line(l, '_CEMETERY', p.burial!.cemetery);
       } : undefined);
       if (p.living === true) w.line(1, '_LIVING', 'Y');
       if (p.occupation) w.line(1, 'OCCU', p.occupation);
@@ -285,7 +286,7 @@ export function importGedcom(text: string): ImportResult {
       if (la && lo) {
         const num = (x: string) => (/^[SW]/i.test(x) ? -1 : 1) * parseFloat(x.replace(/^[NSEW]/i, ''));
         p.burial.gps = { lat: num(la), lon: num(lo) };
-        if (p.burial.place === '?') delete p.burial.place;
+        if (p.burial.place === '?' || p.burial.place === p.burial.cemetery) delete p.burial.place;
       }
     }
     if (val(r, '_LIVING') === 'Y') p.living = true;

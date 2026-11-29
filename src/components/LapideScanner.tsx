@@ -5,7 +5,7 @@ import { displayName } from '../model/relations';
 import { storeFile } from '../model/media';
 import { aiErrorKey, getApiKey, readWithAI } from '../lapidi/ai';
 import { readOnDevice } from '../lapidi/ocr';
-import { applyLapide, candidates, conflictsWith, currentValue, foundValue, type Decision, type Field } from '../lapidi/apply';
+import { applyLapide, candidates, conflictsWith, currentValue, foundValue, suggestLapide, type Decision, type Field } from '../lapidi/apply';
 import { emptyFound, type FoundPerson, type ReadResult } from '../lapidi/types';
 import { Avatar, lifeSpan, Modal, PhotoButtons, SexPicker, TextField } from './ui';
 import { IconPlus, IconTrash } from './icons';
@@ -13,11 +13,11 @@ import { IconPlus, IconTrash } from './icons';
 type Step = 'photo' | 'reading' | 'review';
 type Gps = { lat: number; lon: number };
 
-/** Riduce la foto (lato lungo max 1600 px) per la lettura: più veloce e meno costosa. */
-async function prepare(blob: Blob): Promise<Blob> {
+/** Riduce la foto (lato lungo max `max` px): 1600 per la lettura, 2000 per la copia da conservare. */
+async function prepare(blob: Blob, max = 1600): Promise<Blob> {
   try {
     const bmp = await createImageBitmap(blob);
-    const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
     const c = document.createElement('canvas');
     c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
     c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height);
@@ -78,17 +78,19 @@ export function LapideScanner({ onClose, onDone, openSettings }: { onClose: () =
   const read = async (mode: 'device' | 'ai') => {
     if (!file) return;
     setStep('reading'); setProgress(0); setError(undefined);
-    abort.current = new AbortController();
+    const ctl = new AbortController();
+    abort.current = ctl;
     try {
       const img = await prepare(file);
-      const r = mode === 'ai' ? await readWithAI(img, abort.current.signal) : await readOnDevice(img, setProgress);
+      const r = mode === 'ai' ? await readWithAI(img, ctl.signal) : await readOnDevice(img, setProgress, ctl.signal);
+      if (ctl.signal.aborted) return;
       if (!r.persons.length) r.persons.push(emptyFound());
       if (r.cemetery && !cemetery) setCemetery(r.cemetery);
       setResult(r);
       setDecisions(startDecisions(r));
       setStep('review');
     } catch (e) {
-      if (abort.current?.signal.aborted) { setStep('photo'); return; }
+      if (ctl.signal.aborted) return;
       setError(mode === 'ai' ? t(aiErrorKey(e)) : t('ocrError'));
       setStep('photo');
     }
@@ -106,7 +108,8 @@ export function LapideScanner({ onClose, onDone, openSettings }: { onClose: () =
     if (!result) return;
     setBusy(true);
     try {
-      const photo = file ? await storeFile(file, `Lapide${cemetery ? ' ' + cemetery : ''}.jpg`, true) : undefined;
+      // si conserva una copia ridotta (lato lungo 2000 px): leggibile e non appesantisce il backup
+      const photo = file ? await storeFile(await prepare(file, 2000), `Lapide${cemetery ? ' ' + cemetery : ''}.jpg`, true) : undefined;
       const now = new Date();
       const ids = applyLapide(result.persons, decisions, result.relations, {
         photoId: photo?.id, cemetery, gps: useGps ? gps : undefined, epitaph: result.epitaph, linkRelations: linkRel,
@@ -157,7 +160,7 @@ export function LapideScanner({ onClose, onDone, openSettings }: { onClose: () =
           {preview && <img src={preview} alt="" className="lapide-preview" style={{ opacity: 0.6 }} />}
           <p>{t('reading')}{progress > 0 ? ` ${Math.round(progress * 100)}%` : ''}</p>
           <p className="hint">{t('readingHint')}</p>
-          <button className="btn" onClick={() => abort.current?.abort()}>{t('cancel')}</button>
+          <button className="btn" onClick={() => { abort.current?.abort(); setStep('photo'); setProgress(0); }}>{t('cancel')}</button>
         </div>
       )}
 
@@ -199,12 +202,6 @@ function FoundCard({ p, d, onChange, onDecision, onRemove }: {
   const cands = useMemo(() => candidates(doc, p), [doc, p.given, p.surname, p.birthSurname, p.birthDate, p.deathDate]);
   const target = d.mode === 'existing' && d.targetId ? doc.persons[d.targetId] : undefined;
   const conflicts = target ? conflictsWith(target, p) : [];
-  const QualSel = ({ v, on }: { v: FoundPerson['birthQual']; on: (q: FoundPerson['birthQual']) => void }) => (
-    <select className="input" style={{ width: 'auto' }} value={v} onChange={(e) => on(e.target.value as FoundPerson['birthQual'])}>
-      <option value="exact">{t('qExact')}</option><option value="about">{t('qAbout')}</option>
-      <option value="before">{t('qBefore')}</option><option value="after">{t('qAfter')}</option>
-    </select>
-  );
   return (
     <div className="subcard">
       <div className="subcard-head">
@@ -252,19 +249,28 @@ function FoundCard({ p, d, onChange, onDecision, onRemove }: {
       {target && conflicts.length > 0 && (
         <div className="conflictbox">
           <div className="label">{t('lapideConflicts')}</div>
-          {conflicts.map((k) => (
+          {conflicts.map((k) => { const lap = d.useLapide[k] ?? suggestLapide(target, p, k); return (
             <div key={k} className="conflictrow">
               <span className="cf-label">{t(FIELD_LABEL[k])}</span>
               <div className="seg">
-                <button className={!d.useLapide[k] ? 'on' : ''} onClick={() => onDecision({ useLapide: { ...d.useLapide, [k]: false } })}>{t('inTree')}: {currentValue(target, k)}</button>
-                <button className={d.useLapide[k] ? 'on' : ''} onClick={() => onDecision({ useLapide: { ...d.useLapide, [k]: true } })}>{t('onLapide')}: {foundValue(p, k)}</button>
+                <button className={!lap ? 'on' : ''} onClick={() => onDecision({ useLapide: { ...d.useLapide, [k]: false } })}>{t('inTree')}: {currentValue(target, k)}</button>
+                <button className={lap ? 'on' : ''} onClick={() => onDecision({ useLapide: { ...d.useLapide, [k]: true } })}>{t('onLapide')}: {foundValue(p, k)}</button>
               </div>
             </div>
-          ))}
+          ); })}
         </div>
       )}
       {target && conflicts.length === 0 && <p className="hint" style={{ margin: 0 }}>{t('lapideFillsMissing')}</p>}
     </div>
+  );
+}
+
+function QualSel({ v, on }: { v: FoundPerson['birthQual']; on: (q: FoundPerson['birthQual']) => void }) {
+  return (
+    <select className="input" style={{ width: 'auto' }} value={v} onChange={(e) => on(e.target.value as FoundPerson['birthQual'])}>
+      <option value="exact">{t('qExact')}</option><option value="about">{t('qAbout')}</option>
+      <option value="before">{t('qBefore')}</option><option value="after">{t('qAfter')}</option>
+    </select>
   );
 }
 

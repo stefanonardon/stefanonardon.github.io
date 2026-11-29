@@ -35,6 +35,18 @@ export function foundValue(f: FoundPerson, k: Field): string {
 const same = (a: string, b: string) => normalize(a).replace(/\s+/g, ' ').trim() === normalize(b).replace(/\s+/g, ' ').trim()
   || (/^\d/.test(a) && parsePartial(a) && JSON.stringify(parsePartial(a)) === JSON.stringify(parsePartial(b)));
 
+/**
+ * Scelta proposta per un conflitto: "Albero", salvo quando la lapide precisa soltanto
+ * la stessa data (es. albero "1890", lapide "12.03.1890"): allora si propone "Lapide".
+ */
+export function suggestLapide(p: Person, f: FoundPerson, k: Field): boolean {
+  if (k !== 'birthDate' && k !== 'deathDate') return false;
+  const a = parsePartial(currentValue(p, k)), b = parsePartial(foundValue(f, k));
+  if (!a || !b || a.y !== b.y) return false;
+  const finer = (x?: number, y?: number) => x === undefined || x === y;
+  return finer(a.m, b.m) && finer(a.d, b.d) && (b.m !== undefined && a.m === undefined || b.d !== undefined && a.d === undefined);
+}
+
 /** Campi in cui l'albero e la lapide dicono cose diverse (entrambi compilati). */
 export function conflictsWith(p: Person, f: FoundPerson): Field[] {
   return FIELDS.filter((k) => { const a = currentValue(p, k), b = foundValue(f, k); return !!a && !!b && !same(a, b); });
@@ -81,7 +93,7 @@ function patchFrom(p: Person, f: FoundPerson, d: Decision, opts: ApplyOptions): 
     const cur = currentValue(p, k), lap = foundValue(f, k);
     if (!lap) return false;
     if (!cur) return true;
-    return !!d.useLapide[k];
+    return d.useLapide[k] ?? suggestLapide(p, f, k);
   };
   const n: Person = { ...p };
   if (take('given')) n.given = f.given.trim();
@@ -93,11 +105,13 @@ function patchFrom(p: Person, f: FoundPerson, d: Decision, opts: ApplyOptions): 
   if (take('deathDate')) n.death = { ...n.death, date: toGenDate(f.deathDate, f.deathQual) };
   if (take('deathPlace')) n.death = { ...n.death, place: f.deathPlace.trim() };
   if (!n.death?.date && !n.death?.place && n.living !== true) n.living = false;
-  n.burial = {
-    ...n.burial,
-    cemetery: n.burial?.cemetery || opts.cemetery.trim() || undefined,
-    gps: opts.gps ?? n.burial?.gps,
-  };
+  const cemetery = n.burial?.cemetery || opts.cemetery.trim() || undefined;
+  const gps = opts.gps ?? n.burial?.gps;
+  if (n.burial || cemetery || gps) {
+    n.burial = { ...n.burial };
+    if (cemetery) n.burial.cemetery = cemetery;
+    if (gps) n.burial.gps = gps;
+  }
   if (opts.photoId && !(n.attachments ?? []).includes(opts.photoId)) n.attachments = [...(n.attachments ?? []), opts.photoId];
   const header = `Lapide${opts.cemetery ? ` (${opts.cemetery.trim()})` : ''}, fotografata il ${opts.stamp}:`;
   const block = [header, opts.epitaph.trim(), f.note.trim()].filter(Boolean).join('\n');

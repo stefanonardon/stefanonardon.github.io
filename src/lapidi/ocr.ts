@@ -1,16 +1,32 @@
 import { emptyFound, type FoundPerson, type ReadResult } from './types';
 
 /** Riconoscimento del testo sul dispositivo (gratuito). La prima volta scarica i dati delle lingue. */
-export async function readOnDevice(image: Blob, onProgress?: (p: number) => void): Promise<ReadResult> {
+export async function readOnDevice(image: Blob, onProgress?: (p: number) => void, signal?: AbortSignal): Promise<ReadResult> {
   const { createWorker } = await import('tesseract.js');
+  if (signal?.aborted) throw new DOMException('annullato', 'AbortError');
+  // nella versione pubblicata il motore è nel sito stesso (cartella tesseract/), non su un CDN
+  const local = import.meta.env.PROD && import.meta.env.MODE !== 'artifact'
+    ? {
+      workerPath: new URL('tesseract/worker.min.js', document.baseURI).href,
+      corePath: new URL('tesseract/', document.baseURI).href,
+      langPath: new URL('tesseract/', document.baseURI).href.replace(/\/$/, ''),
+      workerBlobURL: false,
+    }
+    : {};
   const worker = await createWorker(['ita', 'deu', 'lat'], 1, {
+    ...local,
     logger: (m: { status: string; progress: number }) => { if (m.status === 'recognizing text') onProgress?.(m.progress); },
   });
+  // "Annulla" ferma subito il lavoro in corso
+  const stop = () => { worker.terminate().catch(() => {}); };
+  signal?.addEventListener('abort', stop);
   try {
+    if (signal?.aborted) throw new DOMException('annullato', 'AbortError');
     const { data } = await worker.recognize(image);
     return parseInscription(data.text);
   } finally {
-    await worker.terminate();
+    signal?.removeEventListener('abort', stop);
+    await worker.terminate().catch(() => {});
   }
 }
 

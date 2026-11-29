@@ -99,7 +99,7 @@ export function aiErrorKey(e: unknown): 'aiNoKey' | 'aiBadKey' | 'aiNoCredit' | 
   if (msg === 'refusal') return 'aiRefused';
   if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) return 'aiBadKey';
   if (e instanceof Anthropic.RateLimitError) return 'aiBusy';
-  if (e instanceof Anthropic.BadRequestError && /credit|billing|balance/i.test(msg)) return 'aiNoCredit';
+  if (e instanceof Anthropic.BadRequestError && /credit|billing|balance/i.test(msg + ' ' + JSON.stringify(e.error ?? ''))) return 'aiNoCredit';
   if (e instanceof Anthropic.APIConnectionError) return 'aiOffline';
   if (e instanceof Anthropic.InternalServerError) return 'aiBusy';
   return 'aiGeneric';

@@ -133,7 +133,7 @@ Per ogni persona trovata, una scheda con:
 1. sesso, nome, cognome, cognome da nubile, data/luogo di nascita e di morte (ogni data con il selettore esatta/circa/prima del/dopo il), tutti modificabili;
 2. la frase della lapide che la riguarda (`note`), se presente;
 3. **"È una persona già presente?"**: fino a 4 candidati (foto, nome, date), più "No, crea una nuova persona" e "Non inserire". Preselezione: il primo candidato se esiste, altrimenti "nuova";
-4. se è scelta una persona esistente e ci sono **dati in contrasto**, il riquadro "Dati diversi: scegli quale tenere" mostra, per ogni campo, due pulsanti **Albero: …** / **Lapide: …** (default: Albero). Se non ci sono contrasti appare "Verranno aggiunti solo i dati mancanti.";
+4. se è scelta una persona esistente e ci sono **dati in contrasto**, il riquadro "Dati diversi: scegli quale tenere" mostra, per ogni campo, due pulsanti **Albero: …** / **Lapide: …** (default: Albero; quando la lapide precisa soltanto la stessa data, es. albero "1890" e lapide "12.03.1890", il default è Lapide). Se non ci sono contrasti appare "Verranno aggiunti solo i dati mancanti.";
 5. un cestino per togliere la scheda (le relazioni vengono re-indicizzate).
 
 Sotto le schede:
@@ -210,7 +210,8 @@ Sezione "Lettura lapidi online":
 - Import dinamico: `const { createWorker } = await import('tesseract.js')`, così la libreria si scarica solo quando serve.
 - `createWorker(['ita', 'deu', 'lat'], 1, { logger })`: il logger aggiorna la percentuale quando `status === 'recognizing text'`.
 - `worker.recognize(immagine ridotta)`, poi `worker.terminate()` sempre (in `finally`).
-- I dati delle lingue vengono scaricati la prima volta e poi restano in cache nel browser: le letture successive funzionano offline.
+- Motore e dati delle lingue (`ita`, `deu`, `lat`, modello `4.0.0_best_int` dei pacchetti `@tesseract.js-data/*`) sono copiati nel sito, cartella `tesseract/` (circa 12 MB), da `vite.config.ts` al momento della build: nessun CDN esterno. Non sono nel precache: si scaricano alla prima lettura e poi il service worker li tiene in cache (`lettura-lapidi`), così le letture successive funzionano offline.
+- **Annulla** durante la lettura termina subito il worker di Tesseract.
 
 ### 7.1 Interpretazione del testo (`parseInscription`)
 
@@ -274,7 +275,7 @@ Per ogni persona non "Non inserire":
 3. date convertite in `GenDate` con il qualificatore scelto;
 4. se la persona non ha data né luogo di morte e non è segnata come vivente: `living = false`;
 5. sepoltura: `cemetery` solo se mancante; `gps` impostato se rilevato;
-6. foto della lapide salvata una volta sola (`storeFile`, con miniatura) e aggiunta agli **allegati** di ogni persona inserita. Non diventa foto principale;
+6. foto della lapide salvata una volta sola, ridotta a 2000 px sul lato lungo (`storeFile`, con miniatura) e aggiunta agli **allegati** di ogni persona inserita. Non diventa foto principale;
 7. note: si aggiunge in fondo un blocco
    ```
    Lapide (<cimitero>), fotografata il GG.MM.AAAA:
