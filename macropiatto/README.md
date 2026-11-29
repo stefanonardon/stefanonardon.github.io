@@ -10,3 +10,7 @@ Web app in italiano, in un unico file HTML (nessuna libreria esterna), per compo
 Valori nutrizionali (tabelle CREA/USDA tipiche) e prezzi sono stime: si correggono nella scheda «Alimenti e piatti».
 
 Strumento di calcolo, non sostituisce il parere di un medico o nutrizionista.
+
+## Installare sul telefono
+
+Apri https://stefanonardon.github.io/macropiatto/ e scegli «Aggiungi a schermata Home» (Safari: pulsante Condividi; Chrome: menu ⋮ → «Installa app»). L'app si apre a schermo intero e funziona anche offline dopo la prima apertura.

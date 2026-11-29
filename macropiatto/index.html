@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MacroPiatto</title>
+<meta name="theme-color" content="#0f1220">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MacroPiatto">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
 /* Layout: una colonna mobile-first (max 760px); testata fissa con schede e mini-barre P/G/C; card per impostazioni, totali e pasti a passaggi */
 :root{
@@ -1291,5 +1298,6 @@ window.MP={get S(){return S;}, get FOOD(){return FOOD;}, BASE_FOODS, BASE_DISHES
   shopGroups, shopText, mailHref, currentShopLists, applyExclusion, setOv, rebuildFoods, render, newDay, persist, loadSaved, initState};
 })();
 </script>
+<script>if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){navigator.serviceWorker.register('sw.js').catch(function(){})}</script>
 </body>
 </html>
