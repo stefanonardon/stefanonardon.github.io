@@ -7,6 +7,7 @@ import { buildGedcom, buildGedzip, download, fileBaseName, importFile } from '..
 import { displayName } from '../model/relations';
 import { Confirm, Modal, PersonPicker } from './ui';
 import { DriveSettings } from './SyncUI';
+import { getApiKey, setApiKey } from '../lapidi/ai';
 import { IconDownload, IconUpload, IconTrash } from './icons';
 
 export function Settings({ onClose, toast, upGen, downGen, setGens }: {
@@ -82,6 +83,10 @@ export function Settings({ onClose, toast, upGen, downGen, setGens }: {
         <DriveSettings />
       </div>
       <div className="settings-group">
+        <h3>{t('aiKeyTitle')}</h3>
+        <ApiKeyField toast={toast} />
+      </div>
+      <div className="settings-group">
         <h3>{t('exportImport')}</h3>
         <div className="stack">
           <button className="btn" disabled={busy || !n} onClick={() => setAskPrivacy('gedzip')}><IconDownload />{t('exportGedzip')}</button>
@@ -128,3 +133,17 @@ function Stepper({ label, value, min, max, onChange }: { label: string; value: n
 }
 
 export { Stepper };
+
+function ApiKeyField({ toast }: { toast: (s: string) => void }) {
+  const [v, setV] = useState(getApiKey());
+  return (
+    <div className="field">
+      <label htmlFor="ak">{t('aiKeyLabel')}</label>
+      <div className="row">
+        <input id="ak" className="input" type="password" autoComplete="off" placeholder="sk-ant-…" value={v} onChange={(e) => setV(e.target.value)} />
+        <button className="btn" style={{ flex: 'none' }} onClick={() => { setApiKey(v); toast(t('aiKeySaved')); }}>{t('save')}</button>
+      </div>
+      <span className="hint">{t('aiKeyInfo')}</span>
+    </div>
+  );
+}

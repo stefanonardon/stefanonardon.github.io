@@ -23,3 +23,4 @@ export const IconImage = () => (<svg {...base}><rect x="3" y="3" width="18" heig
 export const IconCloud = () => (<svg {...base}><path d="M17.5 19H7a5 5 0 1 1 1-9.9A6 6 0 0 1 19.5 11 4 4 0 0 1 17.5 19z" /></svg>);
 export const IconCloudOff = () => (<svg {...base}><path d="M2 2l20 20" /><path d="M7 19a5 5 0 0 1-1.5-9.8M10 6.2A6 6 0 0 1 19.5 11 4 4 0 0 1 21 17.2M17.5 19H7" /></svg>);
 export const IconSync = () => (<svg {...base}><path d="M21 12a9 9 0 0 1-15.3 6.4L3 16M3 12a9 9 0 0 1 15.3-6.4L21 8" /><path d="M21 3v5h-5M3 21v-5h5" /></svg>);
+export const IconStone = () => (<svg {...base}><path d="M6 21V9a6 6 0 0 1 12 0v12" /><path d="M3 21h18M12 8v6M9.5 10.5h5" /></svg>);

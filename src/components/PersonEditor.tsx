@@ -91,6 +91,11 @@ export function PersonEditor({ id, onClose, onOpenPerson, onAdd }: {
             <TextField label={t('place')} list="places" value={p.burial?.place} onChange={(place) => set('bup', { burial: { ...p.burial, place } })} />
           </div>
           <TextField label={t('cemetery')} value={p.burial?.cemetery} onChange={(cemetery) => set('buc', { burial: { ...p.burial, cemetery } })} />
+          {p.burial?.gps && (
+            <a className="btn small" href={`https://www.google.com/maps/search/?api=1&query=${p.burial.gps.lat},${p.burial.gps.lon}`} target="_blank" rel="noreferrer">
+              📍 {t('openMap')} ({p.burial.gps.lat}, {p.burial.gps.lon})
+            </a>
+          )}
         </div>
         <TextField label={t('deathCause')} value={p.death?.cause} onChange={(cause) => set('dc', { death: { ...p.death, cause } })} />
         <ListEditor<Residence> title={t('residences')} addLabel={t('addResidence')} items={p.residences ?? []}

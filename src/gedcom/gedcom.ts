@@ -96,7 +96,15 @@ export function exportGedcom(doc: TreeDoc, opts: ExportOptions): string {
       w.event(1, 'BAPM', p.baptism, p.baptism?.parish ? (l) => w.line(l, '_PARISH', p.baptism!.parish) : undefined);
       const dead = p.living === false || !!(p.death && (p.death.date || p.death.place));
       w.event(1, 'DEAT', p.death, p.death?.cause ? (l) => w.line(l, 'CAUS', p.death!.cause) : undefined, dead);
-      w.event(1, 'BURI', p.burial, p.burial?.cemetery ? (l) => w.line(l, '_CEMETERY', p.burial!.cemetery) : undefined);
+      w.event(1, 'BURI', p.burial, p.burial?.cemetery || p.burial?.gps ? (l) => {
+        if (p.burial!.cemetery) w.line(l, '_CEMETERY', p.burial!.cemetery);
+        if (p.burial!.gps) {
+          if (!p.burial!.place) w.line(l, 'PLAC', p.burial!.cemetery || '?');
+          w.line(l + 1, 'MAP');
+          w.line(l + 2, 'LATI', (p.burial!.gps.lat >= 0 ? 'N' : 'S') + Math.abs(p.burial!.gps.lat));
+          w.line(l + 2, 'LONG', (p.burial!.gps.lon >= 0 ? 'E' : 'W') + Math.abs(p.burial!.gps.lon));
+        }
+      } : undefined);
       if (p.living === true) w.line(1, '_LIVING', 'Y');
       if (p.occupation) w.line(1, 'OCCU', p.occupation);
       if (p.title) w.line(1, 'TITL', p.title);
@@ -270,7 +278,16 @@ export function importGedcom(text: string): ImportResult {
       if (!p.death.date && !p.death.place) p.living = false;
     }
     const buri = child(r, 'BURI') ?? child(r, 'CREM');
-    if (buri) p.burial = { ...ev(buri), cemetery: val(buri, '_CEMETERY') };
+    if (buri) {
+      p.burial = { ...ev(buri), cemetery: val(buri, '_CEMETERY') };
+      const map = child(buri, 'PLAC') && child(child(buri, 'PLAC')!, 'MAP');
+      const la = map && val(map, 'LATI'), lo = map && val(map, 'LONG');
+      if (la && lo) {
+        const num = (x: string) => (/^[SW]/i.test(x) ? -1 : 1) * parseFloat(x.replace(/^[NSEW]/i, ''));
+        p.burial.gps = { lat: num(la), lon: num(lo) };
+        if (p.burial.place === '?') delete p.burial.place;
+      }
+    }
     if (val(r, '_LIVING') === 'Y') p.living = true;
     const occ = childrenOf(r, 'OCCU').map((o) => o.value.trim()).filter(Boolean);
     if (occ.length) p.occupation = occ.join(', ');

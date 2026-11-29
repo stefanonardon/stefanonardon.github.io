@@ -22,7 +22,7 @@ export interface Person {
   birth?: EventInfo;
   death?: EventInfo & { cause?: string };
   baptism?: EventInfo & { parish?: string };
-  burial?: EventInfo & { cemetery?: string };
+  burial?: EventInfo & { cemetery?: string; gps?: { lat: number; lon: number } };
   /** null/undefined = automatico; true = vivente; false = deceduto (anche senza data) */
   living?: boolean | null;
   residences?: Residence[];

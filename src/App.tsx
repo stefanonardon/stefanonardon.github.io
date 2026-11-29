@@ -14,8 +14,9 @@ import { Avatar, lifeSpan, Modal, PersonPicker, PhotoButtons, PlacesDatalist } f
 import { addPhotos } from './model/media';
 import { ConflictsModal, SyncButton } from './components/SyncUI';
 import { initSync } from './sync/sync';
+import { LapideScanner } from './components/LapideScanner';
 import {
-  IconClose, IconEdit, IconFamily, IconGear, IconHome, IconList, IconPlus, IconTarget, IconTree, IconUndo, IconUp,
+  IconClose, IconEdit, IconStone, IconFamily, IconGear, IconHome, IconList, IconPlus, IconTarget, IconTree, IconUndo, IconUp,
 } from './components/icons';
 
 type View = 'family' | 'full' | 'list';
@@ -44,6 +45,7 @@ export function App() {
   const [centerToken, setCenterToken] = useState(0);
   const [toastMsg, setToastMsg] = useState<string>();
   const [showConflicts, setShowConflicts] = useState(false);
+  const [lapide, setLapide] = useState(false);
   const toastTimer = useRef<ReturnType<typeof setTimeout>>();
 
   const toast = useCallback((s: string) => {
@@ -109,6 +111,7 @@ export function App() {
         <div className="top-actions">
           <SyncButton onConflicts={() => setShowConflicts(true)} />
           <button className="icon-btn" disabled={!canUndo} onClick={undo} title={t('undo')} aria-label={t('undo')}><IconUndo /></button>
+          <button className="icon-btn" onClick={() => setLapide(true)} title={t('lapideTitle')} aria-label={t('lapideTitle')}><IconStone /></button>
           <button className="icon-btn primary" onClick={() => openAdd('free')} title={t('addPerson')} aria-label={t('addPerson')}><IconPlus /></button>
           <button className="icon-btn" onClick={() => setSettings(true)} title={t('settings')} aria-label={t('settings')}><IconGear /></button>
         </div>
@@ -183,6 +186,8 @@ export function App() {
           <PersonPicker onPick={(id) => { setRootId(id); setPickRoot(false); setCenterToken((x) => x + 1); }} />
         </Modal>
       )}
+      {lapide && <LapideScanner onClose={() => setLapide(false)} openSettings={() => { setLapide(false); setSettings(true); }}
+        onDone={(ids) => { setLapide(false); toast(t('lapideDone')); if (ids[0]) goFocus(ids[0]); }} />}
       {showConflicts && <ConflictsModal onClose={() => setShowConflicts(false)} />}
       {toastMsg && <div className="toast" role="status">{toastMsg}</div>}
     </div>
