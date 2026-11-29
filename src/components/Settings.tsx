@@ -31,6 +31,11 @@ export function Settings({ onClose, toast, upGen, downGen, setGens, onOpenData }
           <input className="input" value={doc.name} onChange={(e) => setDocMeta({ name: e.target.value })} />
         </div>
         <div className="field">
+          <label htmlFor="owner">{t('ownerLabel')}</label>
+          <input id="owner" className="input" value={doc.owner ?? ''} onChange={(e) => setDocMeta({ owner: e.target.value })} />
+          <span className="hint">{t('ownerHint')}</span>
+        </div>
+        <div className="field">
           <label>{t('homePerson')}</label>
           <button className="btn" style={{ justifyContent: 'flex-start' }} onClick={() => setPickHome(true)}>
             {doc.homePerson ? displayName(doc.persons[doc.homePerson], t('unnamed')) : '—'}

@@ -36,10 +36,13 @@
 - Dimensione prevista: qualche migliaio di persone, senza limiti progettuali.
 
 ## Collegamento tra alberi
-- Ognuno ha il proprio file; per collegarsi si importa il file del parente.
-- Fusione in un'unica copia; le importazioni successive propongono solo le novità.
-- Automatico: aggiungere persone senza possibili doppioni, completare i dati mancanti, aggiungere foto e note.
-- Sempre con conferma: unire persone simili, risolvere dati in contrasto. L'app non elimina né sostituisce mai nulla da sola.
+- Ogni albero ha un identificativo stabile (`treeId`) e il nome di chi lo cura (`owner`, Impostazioni → "Il tuo nome"); ogni persona, unione e foto ha un identificativo stabile, scritto anche nel GEDCOM (`UID`, estensioni `_TREEID`, `_OWNER`, `_PROV` dichiarate in `HEAD.SCHMA`).
+- Il parente manda il suo file (GEDZIP/GEDCOM dall'app, un suo backup .json o un GEDCOM di un altro programma); l'utente lo collega da Dati → **"Collega l'albero di un parente"**. Le foto del file si salvano solo se servono.
+- Passi: file e nome del parente → riepilogo (già collegate / da controllare / nuove) → primo aggancio (una coppia sicura, la prima volta) → controllo passo passo delle proposte nate dalla parentela (genitori, coniugi, figli, fratelli), con le due persone affiancate e i pulsanti "Sono la stessa persona" / "Sono persone diverse" / "Decido dopo" → dati in contrasto ("Il mio albero" predefinito) → anteprima con voci escludibili → applica in un solo passo di "Annulla".
+- Automatico: persone senza possibili doppioni, dati mancanti, foto, note e fonti, legami. Sempre con conferma: unire persone simili, dati in contrasto. L'app non elimina né sostituisce nulla da sola.
+- Mappa dei collegamenti per ogni parente (`TreeDoc.links`): sua persona → mia (collegata, aggiunta, esclusa) e proposte già scartate. Reimportare lo stesso file non cambia nulla; una versione nuova propone solo le novità.
+- Procedura interrompibile: lo stato resta su questo dispositivo e si riprende.
+- **Provenienza:** per ogni campo `prov = { by, at }` (chi l'ha inserito e quando; vuoto = chi cura l'albero), mostrata con una "i" accanto al campo. **Fonti:** un campo di testo per persona.
 
 ## Lapidi
 - La foto della lapide viene letta prima sul telefono (gratis, offline); con un tasto si passa al servizio online di intelligenza artificiale, più preciso.

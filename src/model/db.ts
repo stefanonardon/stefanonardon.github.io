@@ -53,3 +53,9 @@ export const loadMeta = () => run<BackupMeta | undefined>('docs', 'readonly', (s
 export const saveMeta = (m: BackupMeta) => run<IDBValidKey>('docs', 'readwrite', (s) => s.put(m, 'meta'));
 export const loadPrev = () => run<Snapshot | undefined>('docs', 'readonly', (s) => s.get('prev'));
 export const savePrev = (p: Snapshot) => run<IDBValidKey>('docs', 'readwrite', (s) => s.put(p, 'prev'));
+
+/* procedura "Collega l'albero di un parente" in sospeso: si riprende da dove si era rimasti */
+export interface LinkDraft { file: Blob; fileName: string; relName: string; step: string; session: unknown; at: number }
+export const loadLinkDraft = () => run<LinkDraft | undefined>('docs', 'readonly', (s) => s.get('linkdraft'));
+export const saveLinkDraft = (d: LinkDraft) => run<IDBValidKey>('docs', 'readwrite', (s) => s.put(d, 'linkdraft'));
+export const clearLinkDraft = () => run<undefined>('docs', 'readwrite', (s) => s.delete('linkdraft'));

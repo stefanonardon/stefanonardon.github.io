@@ -9,7 +9,7 @@ import { getIndex, partnerOf, unionColor, displayName, isLiving } from '../model
 import { addPhotos, storeFile, useMediaUrl } from '../model/media';
 import { getMedia } from '../model/db';
 import { missingParents, type RelKind } from '../model/actions';
-import { Avatar, Confirm, DateInput, Modal, PhotoButtons, SexPicker, TextField } from './ui';
+import { Avatar, Confirm, DateInput, Modal, PhotoButtons, ProvInfo, SexPicker, TextField } from './ui';
 import { IconFile, IconPlus, IconTrash } from './icons';
 
 export function PersonEditor({ id, onClose, onOpenPerson, onAdd }: {
@@ -37,15 +37,15 @@ export function PersonEditor({ id, onClose, onOpenPerson, onAdd }: {
       </>}>
       <SexPicker value={p.sex} onChange={(sex) => set('sex', { sex })} />
       <div className="row wrap">
-        <TextField label={t('given')} value={p.given} onChange={(given) => set('given', { given })} />
-        <TextField label={t('surname')} value={p.surname} onChange={(surname) => set('surname', { surname })} />
+        <TextField label={t('given')} info={<ProvInfo p={p} k="given" />} value={p.given} onChange={(given) => set('given', { given })} />
+        <TextField label={t('surname')} info={<ProvInfo p={p} k="surname" />} value={p.surname} onChange={(surname) => set('surname', { surname })} />
       </div>
       <div className="row wrap">
-        <DateInput label={t('birthDate')} value={p.birth?.date} onChange={(date) => set('bd', { birth: { ...p.birth, date } })} />
+        <DateInput label={t('birthDate')} info={<ProvInfo p={p} k="birth" />} value={p.birth?.date} onChange={(date) => set('bd', { birth: { ...p.birth, date } })} />
         <TextField label={t('birthPlace')} list="places" value={p.birth?.place} onChange={(place) => set('bp', { birth: { ...p.birth, place } })} />
       </div>
       <div className="row wrap">
-        <DateInput label={t('deathDate')} value={p.death?.date} onChange={(date) => set('dd', { death: { ...p.death, date } })} />
+        <DateInput label={t('deathDate')} info={<ProvInfo p={p} k="death" />} value={p.death?.date} onChange={(date) => set('dd', { death: { ...p.death, date } })} />
         <TextField label={t('deathPlace')} list="places" value={p.death?.place} onChange={(place) => set('dp', { death: { ...p.death, place } })} />
       </div>
       <div className="field">
@@ -61,23 +61,29 @@ export function PersonEditor({ id, onClose, onOpenPerson, onAdd }: {
       <PhotosSection p={p} />
 
       <section className="section">
-        <h3>{t('notes')}</h3>
+        <h3>{t('notes')}<ProvInfo p={p} k="notes" /></h3>
         <textarea className="input" value={p.notes ?? ''} onChange={(e) => set('notes', { notes: e.target.value })} />
+      </section>
+
+      <section className="section">
+        <h3>{t('sourcesTitle')}<ProvInfo p={p} k="sources" /></h3>
+        <textarea className="input" rows={2} style={{ minHeight: 60 }} placeholder={t('sourcesHint')} value={p.sources ?? ''}
+          onChange={(e) => set('sources', { sources: e.target.value })} />
       </section>
 
       <details className="section">
         <summary>{t('moreDetails')}</summary>
         <div className="row wrap">
-          <TextField label={t('birthSurname')} value={p.birthSurname} onChange={(v) => set('bs', { birthSurname: v })} />
-          <TextField label={t('marriedSurname')} value={p.marriedSurname} onChange={(v) => set('ms', { marriedSurname: v })} />
+          <TextField label={t('birthSurname')} info={<ProvInfo p={p} k="birthSurname" />} value={p.birthSurname} onChange={(v) => set('bs', { birthSurname: v })} />
+          <TextField label={t('marriedSurname')} info={<ProvInfo p={p} k="marriedSurname" />} value={p.marriedSurname} onChange={(v) => set('ms', { marriedSurname: v })} />
         </div>
         <div className="row wrap">
-          <TextField label={t('nickname')} value={p.nickname} onChange={(v) => set('nick', { nickname: v })} />
-          <TextField label={t('occupation')} value={p.occupation} onChange={(v) => set('occ', { occupation: v })} />
+          <TextField label={t('nickname')} info={<ProvInfo p={p} k="nickname" />} value={p.nickname} onChange={(v) => set('nick', { nickname: v })} />
+          <TextField label={t('occupation')} info={<ProvInfo p={p} k="occupation" />} value={p.occupation} onChange={(v) => set('occ', { occupation: v })} />
         </div>
-        <TextField label={t('title')} value={p.title} onChange={(v) => set('title', { title: v })} />
+        <TextField label={t('title')} info={<ProvInfo p={p} k="title" />} value={p.title} onChange={(v) => set('title', { title: v })} />
         <div className="subcard">
-          <div className="subcard-head">{t('baptism')}</div>
+          <div className="subcard-head">{t('baptism')}<ProvInfo p={p} k="baptism" /></div>
           <div className="row wrap">
             <DateInput label={t('date')} value={p.baptism?.date} onChange={(date) => set('bad', { baptism: { ...p.baptism, date } })} />
             <TextField label={t('place')} list="places" value={p.baptism?.place} onChange={(place) => set('bap', { baptism: { ...p.baptism, place } })} />
@@ -85,7 +91,7 @@ export function PersonEditor({ id, onClose, onOpenPerson, onAdd }: {
           <TextField label={t('parish')} value={p.baptism?.parish} onChange={(parish) => set('bapp', { baptism: { ...p.baptism, parish } })} />
         </div>
         <div className="subcard">
-          <div className="subcard-head">{t('burial')}</div>
+          <div className="subcard-head">{t('burial')}<ProvInfo p={p} k="burial" /></div>
           <div className="row wrap">
             <DateInput label={t('date')} value={p.burial?.date} onChange={(date) => set('bud', { burial: { ...p.burial, date } })} />
             <TextField label={t('place')} list="places" value={p.burial?.place} onChange={(place) => set('bup', { burial: { ...p.burial, place } })} />

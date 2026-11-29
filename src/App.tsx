@@ -13,6 +13,7 @@ import { Settings } from './components/Settings';
 import { Avatar, lifeSpan, Modal, PersonPicker, PhotoButtons, PlacesDatalist } from './components/ui';
 import { addPhotos } from './model/media';
 import { BackupNotice, DataPanel } from './components/DataPanel';
+import { LinkWizard } from './components/LinkWizard';
 import { LapideScanner } from './components/LapideScanner';
 import {
   IconClose, IconData, IconEdit, IconStone, IconFamily, IconGear, IconHome, IconList, IconPlus, IconTarget, IconTree, IconUndo, IconUp,
@@ -44,6 +45,7 @@ export function App() {
   const [centerToken, setCenterToken] = useState(0);
   const [toastMsg, setToastMsg] = useState<string>();
   const [data, setData] = useState(false);
+  const [linking, setLinking] = useState(false);
   const [lapide, setLapide] = useState(false);
   const toastTimer = useRef<ReturnType<typeof setTimeout>>();
 
@@ -178,7 +180,8 @@ export function App() {
         }} />}
       {settings && <Settings onClose={() => setSettings(false)} toast={toast} upGen={upGen} downGen={downGen} setGens={setGens}
         onOpenData={() => { setSettings(false); setData(true); }} />}
-      {data && <DataPanel onClose={() => setData(false)} toast={toast} />}
+      {data && <DataPanel onClose={() => setData(false)} toast={toast} onLink={() => { setData(false); setLinking(true); }} />}
+      {linking && <LinkWizard onClose={() => setLinking(false)} toast={toast} />}
       {pickRoot && (
         <Modal title={t('progenitor')} onClose={() => setPickRoot(false)}>
           <PersonPicker onPick={(id) => { setRootId(id); setPickRoot(false); setCenterToken((x) => x + 1); }} />

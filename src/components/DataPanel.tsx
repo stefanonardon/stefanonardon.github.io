@@ -8,13 +8,14 @@ import {
 } from '../backup/io';
 import { buildGedcom, buildGedzip, fileBaseName, importFile } from '../gedcom/files';
 import { Confirm, Modal } from './ui';
-import { IconDownload, IconFile, IconTrash, IconUndo, IconUpload } from './icons';
+import { IconDownload, IconFamily, IconFile, IconTrash, IconUndo, IconUpload } from './icons';
+import { LinkedTrees } from './LinkWizard';
 
 const fsize = (n: number) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 const when = (ms: number) => new Intl.DateTimeFormat(getLang() === 'de' ? 'de-DE' : 'it-IT', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(ms));
 
 /** Pannello "Dati e backup": esporta, importa, ripristina. Nessun collegamento a servizi esterni. */
-export function DataPanel({ onClose, toast }: { onClose: () => void; toast: (s: string) => void }) {
+export function DataPanel({ onClose, toast, onLink }: { onClose: () => void; toast: (s: string) => void; onLink: () => void }) {
   useLang();
   const doc = useDoc();
   const bk = useBackupState();
@@ -245,6 +246,13 @@ export function DataPanel({ onClose, toast }: { onClose: () => void; toast: (s: 
             <IconTrash />{armed === 'reset' ? t('confirmReset') : t('resetAll')}
           </button>
         </div>
+      </div>
+
+      <div className="settings-group">
+        <h3>{t('linkSection')}</h3>
+        <p className="hint" style={{ marginTop: 0 }}>{t('linkSectionInfo')}</p>
+        <button className="btn" style={{ width: '100%' }} disabled={busy} onClick={onLink}><IconFamily />{t('linkTitle')}</button>
+        <LinkedTrees />
       </div>
 
       <div className="settings-group">

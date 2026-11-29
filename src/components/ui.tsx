@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { t, useLang } from '../i18n';
-import type { DateQual, GenDate, Person } from '../model/types';
+import type { DateQual, GenDate, Person, TreeDoc } from '../model/types';
 import { formatDate, formatDateShort, formatPartial, parsePartial } from '../model/dates';
 import { primaryPhotoOf, useMediaUrl } from '../model/media';
 import { SEX_COLORS, displayName, searchPersons } from '../model/relations';
@@ -67,7 +67,7 @@ const QUALS: { q: DateQual; k: 'qExact' | 'qAbout' | 'qBefore' | 'qAfter' | 'qBe
   { q: 'exact', k: 'qExact' }, { q: 'about', k: 'qAbout' }, { q: 'before', k: 'qBefore' }, { q: 'after', k: 'qAfter' }, { q: 'between', k: 'qBetween' },
 ];
 
-export function DateInput({ value, onChange, label }: { value?: GenDate; onChange: (g: GenDate | undefined) => void; label?: string }) {
+export function DateInput({ value, onChange, label, info }: { value?: GenDate; onChange: (g: GenDate | undefined) => void; label?: string; info?: ReactNode }) {
   useLang();
   const [q, setQ] = useState<DateQual>(value?.q ?? 'exact');
   const [a, setA] = useState(formatPartial(value?.a));
@@ -94,7 +94,7 @@ export function DateInput({ value, onChange, label }: { value?: GenDate; onChang
   };
   return (
     <div className="field">
-      {label && <label>{label}</label>}
+      {label && <label>{label}{info}</label>}
       <div className="dateinput">
         <select className="input" value={q} onChange={(e) => { const nq = e.target.value as DateQual; setQ(nq); emit(nq, a, b); }}>
           {QUALS.map((x) => <option key={x.q} value={x.q}>{t(x.k)}</option>)}
@@ -111,15 +111,33 @@ export function DateInput({ value, onChange, label }: { value?: GenDate; onChang
   );
 }
 
-export function TextField({ label, value, onChange, placeholder, autoFocus, list }: {
-  label: string; value?: string; onChange: (v: string) => void; placeholder?: string; autoFocus?: boolean; list?: string;
+export function TextField({ label, value, onChange, placeholder, autoFocus, list, info }: {
+  label: string; value?: string; onChange: (v: string) => void; placeholder?: string; autoFocus?: boolean; list?: string; info?: ReactNode;
 }) {
   return (
     <div className="field">
-      <label>{label}</label>
+      <label>{label}{info}</label>
       <input className="input" value={value ?? ''} placeholder={placeholder} autoFocus={autoFocus} list={list}
         onChange={(e) => onChange(e.target.value)} />
     </div>
+  );
+}
+
+/** Provenienza di un dato: una piccola "i" che, toccata, dice chi l'ha inserito e quando. */
+export function ProvInfo({ p, k }: { p: { prov?: Record<string, { by: string; at: number }> }; k: string }) {
+  useLang();
+  const owner = useDoc().owner;
+  const [open, setOpen] = useState(false);
+  const e = p.prov?.[k];
+  if (!e) return null;
+  const d = new Date(e.at);
+  const date = `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`;
+  const text = t('provBy', { by: e.by || owner || t('provMe'), d: date });
+  return (
+    <span className="prov">
+      <button type="button" className="prov-i" aria-label={text} title={text} aria-expanded={open} onClick={() => setOpen(!open)}>i</button>
+      {open && <span className="prov-text">{text}</span>}
+    </span>
   );
 }
 
@@ -169,8 +187,9 @@ export function PersonRow({ p, onClick, right }: { p: Person; onClick?: () => vo
   );
 }
 
-export function PersonPicker({ exclude, onPick, autoFocus = true }: { exclude?: Set<string>; onPick: (id: string) => void; autoFocus?: boolean }) {
-  const doc = useDoc();
+export function PersonPicker({ exclude, onPick, autoFocus = true, doc: other }: { exclude?: Set<string>; onPick: (id: string) => void; autoFocus?: boolean; doc?: TreeDoc }) {
+  const mine = useDoc();
+  const doc = other ?? mine;
   const [q, setQ] = useState('');
   const results = useMemo(() => {
     const r = searchPersons(doc, q).filter((p) => !exclude?.has(p.id));

@@ -271,3 +271,28 @@ details.section[open] > summary::before { transform: rotate(90deg); }
 .btn.armed { background: var(--danger); border-color: var(--danger); color: #fff; }
 label.btn { cursor: pointer; justify-content: center; }
 label.btn.disabled { opacity: .5; pointer-events: none; }
+
+/* ---- provenienza dei dati ---- */
+.prov { display: inline-flex; align-items: center; gap: 6px; margin-left: 6px; vertical-align: middle; font-weight: 400; text-transform: none; letter-spacing: 0; }
+.prov-i {
+  width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--line); background: var(--paper); color: var(--ink-2);
+  font: italic 600 11px/16px Georgia, serif; padding: 0; display: inline-flex; align-items: center; justify-content: center;
+}
+.prov-text { font-size: 12px; color: var(--ink-2); background: var(--accent-soft); border-radius: 6px; padding: 1px 6px; }
+
+/* ---- collegamento con l'albero di un parente ---- */
+.linksum { margin: 0 0 12px; padding-left: 20px; line-height: 1.7; }
+.pline { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.anchor { display: flex; flex-direction: column; gap: 8px; }
+.anchor-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.anchor-pair > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+@media (max-width: 520px) { .anchor-pair { grid-template-columns: 1fr; } }
+.review-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.compare { width: 100%; border-collapse: collapse; margin: 8px 0 14px; font-size: 14px; table-layout: fixed; }
+.compare th, .compare td { border-bottom: 1px solid var(--line); padding: 7px 6px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.compare thead th { font-size: 12px; color: var(--ink-2); font-weight: 600; }
+.compare th[scope=row] { width: 26%; color: var(--ink-2); font-weight: 550; font-size: 13px; }
+.compare tr.diff td { background: #fdf2dc; }
+.compare tr.diff th[scope=row]::after { content: ' ≠'; color: #b7791f; }
+.review-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.review-actions .btn { flex: 1 1 160px; }
