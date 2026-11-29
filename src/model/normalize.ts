@@ -1,4 +1,4 @@
-import type { ChildLink, ChildRel, CustomEvent, DateQual, EventInfo, GenDate, PartialDate, Person, Residence, Sex, TreeDoc, Union, UnionType } from './types';
+import type { ChildLink, ChildRel, CustomEvent, DateQual, EventInfo, GenDate, LinkEntry, PartialDate, Person, Prov, Residence, Sex, TreeDoc, TreeLink, Union, UnionType } from './types';
 import { newId } from './types';
 
 /* Normalizzazione dei dati: usata sia al caricamento dal dispositivo sia all'import di un backup,
@@ -50,6 +50,40 @@ function event<T extends EventInfo>(v: unknown): T | undefined {
   return Object.keys(e).length ? (e as T) : undefined;
 }
 
+/** Provenienza: { campo: { by, at } }. */
+export function normalizeProv(v: unknown): Prov | undefined {
+  if (!isObj(v)) return undefined;
+  const out: Prov = {};
+  for (const [k, e] of Object.entries(v)) {
+    if (!isObj(e)) continue;
+    const at = Number(e.at);
+    if (!Number.isFinite(at)) continue;
+    out[k] = { by: str(e.by), at };
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
+function normalizeLinks(v: unknown): Record<string, TreeLink> | undefined {
+  if (!isObj(v)) return undefined;
+  const out: Record<string, TreeLink> = {};
+  for (const [key, l] of Object.entries(v)) {
+    if (!isObj(l)) continue;
+    const persons: Record<string, LinkEntry> = {};
+    if (isObj(l.persons)) {
+      for (const [pid, e] of Object.entries(l.persons)) {
+        if (!isObj(e) || !['linked', 'added', 'skipped'].includes(e.status as string)) continue;
+        const entry: LinkEntry = { status: e.status as LinkEntry['status'] };
+        const mine = optStr(e.mine); if (mine) entry.mine = mine;
+        persons[pid] = entry;
+      }
+    }
+    const link: TreeLink = { treeId: str(l.treeId) || key, name: str(l.name), lastImport: num(l.lastImport, 0), persons };
+    if (Array.isArray(l.ignored)) link.ignored = [...new Set(l.ignored.map(str).filter(Boolean))];
+    out[key] = link;
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
 const idList = (v: unknown): string[] | undefined => {
   if (!Array.isArray(v)) return undefined;
   const l = [...new Set(v.map(str).filter(Boolean))];
@@ -93,6 +127,8 @@ export function normalizePerson(v: unknown): Person | null {
   const photos = idList(v.photos); if (photos) p.photos = photos;
   const att = idList(v.attachments); if (att) p.attachments = att;
   const pp = optStr(v.primaryPhoto); if (pp && photos?.includes(pp)) p.primaryPhoto = pp;
+  const sources = optStr(v.sources); if (sources) p.sources = sources;
+  const prov = normalizeProv(v.prov); if (prov) p.prov = prov;
   return p;
 }
 
@@ -124,6 +160,7 @@ export function normalizeUnion(v: unknown): Union | null {
     u.end = { type: v.end.type as NonNullable<Union['end']>['type'], ...event<EventInfo>(v.end) };
   }
   const notes = optStr(v.notes); if (notes) u.notes = notes;
+  const prov = normalizeProv(v.prov); if (prov) u.prov = prov;
   return u;
 }
 
@@ -147,5 +184,9 @@ export function normalizeDoc(v: unknown): TreeDoc | null {
   for (const x of Object.values(v.persons)) { const p = normalizePerson(x); if (p) persons[p.id] = p; }
   const unions: Record<string, Union> = {};
   for (const x of Object.values(isObj(v.unions) ? v.unions : {})) { const u = normalizeUnion(x); if (u) unions[u.id] = u; }
-  return cleanLinks({ version: 1, name: str(v.name), persons, unions, homePerson: optStr(v.homePerson), updated: num(v.updated, Date.now()) });
+  const doc: TreeDoc = { version: 1, name: str(v.name), persons, unions, homePerson: optStr(v.homePerson), updated: num(v.updated, Date.now()) };
+  const treeId = optStr(v.treeId); if (treeId) doc.treeId = treeId;
+  const owner = optStr(v.owner); if (owner) doc.owner = owner;
+  const links = normalizeLinks(v.links); if (links) doc.links = links;
+  return cleanLinks(doc);
 }

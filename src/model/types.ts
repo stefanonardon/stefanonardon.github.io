@@ -9,6 +9,10 @@ export interface EventInfo { date?: GenDate; place?: string }
 export interface Residence { id: string; date?: GenDate; place?: string }
 export interface CustomEvent { id: string; label: string; date?: GenDate; place?: string; note?: string }
 
+/** Chi ha inserito un dato e quando (by vuoto = chi cura questo albero). */
+export interface ProvEntry { by: string; at: number }
+export type Prov = Record<string, ProvEntry>;
+
 export interface Person {
   id: string;
   sex: Sex;
@@ -31,6 +35,10 @@ export interface Person {
   photos?: string[];
   primaryPhoto?: string;
   attachments?: string[];
+  /** fonti dei dati della persona (atti, lapidi, racconti…), testo libero */
+  sources?: string;
+  /** provenienza di ogni campo */
+  prov?: Prov;
   created: number;
   updated: number;
 }
@@ -52,8 +60,24 @@ export interface Union {
   end?: { type: UnionEndType; date?: GenDate; place?: string };
   children: ChildLink[];
   notes?: string;
+  prov?: Prov;
   created: number;
   updated: number;
+}
+
+/** Come una persona dell'albero di un parente corrisponde a questo albero. */
+export interface LinkEntry { mine?: string; status: 'linked' | 'added' | 'skipped' }
+
+/** Mappa dei collegamenti con l'albero di un parente. */
+export interface TreeLink {
+  /** identificativo dell'albero del parente (o "name:<nome>" se il file non ne ha) */
+  treeId: string;
+  name: string;
+  lastImport: number;
+  /** sua persona (id) → corrispondenza in questo albero */
+  persons: Record<string, LinkEntry>;
+  /** proposte già scartate (dati tenuti dal mio albero, voci escluse), per non riproporle */
+  ignored?: string[];
 }
 
 export interface TreeDoc {
@@ -62,6 +86,12 @@ export interface TreeDoc {
   persons: Record<string, Person>;
   unions: Record<string, Union>;
   homePerson?: string;
+  /** identificativo stabile dell'albero */
+  treeId?: string;
+  /** nome di chi cura l'albero */
+  owner?: string;
+  /** alberi dei parenti collegati, per identificativo */
+  links?: Record<string, TreeLink>;
   updated: number;
 }
 

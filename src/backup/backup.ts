@@ -1,4 +1,4 @@
-import type { Person, TreeDoc, Union } from '../model/types';
+import type { Person, TreeDoc, TreeLink, Union } from '../model/types';
 import { cleanLinks, normalizeDoc, normalizePerson, normalizeUnion } from '../model/normalize';
 import { getIndex, displayName } from '../model/relations';
 import { formatDate } from '../model/dates';
@@ -20,6 +20,9 @@ export interface BackupFile {
   exported: string;
   name: string;
   homePerson?: string;
+  treeId?: string;
+  owner?: string;
+  links?: Record<string, TreeLink>;
   items: BackupItem[];
   attachments?: Record<string, BackupAttachment>;
 }
@@ -29,7 +32,10 @@ export function buildBackup(doc: TreeDoc, attachments?: Record<string, BackupAtt
     ...Object.values(doc.persons).map((p) => ({ kind: 'person' as const, ...p })),
     ...Object.values(doc.unions).map((u) => ({ kind: 'union' as const, ...u })),
   ];
-  const b: BackupFile = { app: APP_ID, version: BACKUP_VERSION, exported: now.toISOString(), name: doc.name, homePerson: doc.homePerson, items };
+  const b: BackupFile = {
+    app: APP_ID, version: BACKUP_VERSION, exported: now.toISOString(), name: doc.name, homePerson: doc.homePerson,
+    treeId: doc.treeId, owner: doc.owner, links: doc.links, items,
+  };
   if (attachments && Object.keys(attachments).length) b.attachments = attachments;
   return b;
 }
@@ -46,6 +52,9 @@ export interface ParsedBackup {
   unions: Record<string, Union>;
   name: string;
   homePerson?: string;
+  treeId?: string;
+  owner?: string;
+  links?: Record<string, TreeLink>;
   attachments: Record<string, BackupAttachment>;
 }
 
@@ -79,7 +88,7 @@ export function parseBackup(text: string): ParseResult {
   if (isObj(d) && isObj(d.persons) && !Array.isArray(d.items)) {
     const doc = normalizeDoc(d);
     if (!doc || !Object.keys(doc.persons).length) return { ok: false, error: 'badItems' };
-    return { ok: true, data: { persons: doc.persons, unions: doc.unions, name: doc.name, homePerson: doc.homePerson, attachments: readAttachments(d.attachments) } };
+    return { ok: true, data: { persons: doc.persons, unions: doc.unions, name: doc.name, homePerson: doc.homePerson, treeId: doc.treeId, owner: doc.owner, links: doc.links, attachments: readAttachments(d.attachments) } };
   }
 
   const arr = Array.isArray(d) ? d : isObj(d) ? d.items : undefined;
@@ -104,12 +113,15 @@ export function parseBackup(text: string): ParseResult {
     } else return { ok: false, error: 'badItems' };
   }
   if (!Object.keys(persons).length) return { ok: false, error: 'badItems' };
+  // identità dell'albero e collegamenti: si leggono con la stessa normalizzazione del caricamento
+  const meta = isObj(d) ? normalizeDoc({ persons: {}, treeId: d.treeId, owner: d.owner, links: d.links }) : null;
   return {
     ok: true,
     data: {
       persons, unions,
       name: isObj(d) && typeof d.name === 'string' ? d.name : '',
       homePerson: isObj(d) && typeof d.homePerson === 'string' ? d.homePerson : undefined,
+      treeId: meta?.treeId, owner: meta?.owner, links: meta?.links,
       attachments: isObj(d) ? readAttachments(d.attachments) : {},
     },
   };
@@ -121,10 +133,16 @@ export type ImportMode = 'merge' | 'replace';
 export function applyImport(current: TreeDoc, b: ParsedBackup, mode: ImportMode): TreeDoc {
   const now = Date.now();
   if (mode === 'replace') {
-    return cleanLinks({ version: 1, name: b.name, persons: { ...b.persons }, unions: { ...b.unions }, homePerson: b.homePerson, updated: now });
+    return cleanLinks({
+      version: 1, name: b.name, persons: { ...b.persons }, unions: { ...b.unions }, homePerson: b.homePerson, updated: now,
+      treeId: b.treeId ?? current.treeId, owner: b.owner ?? current.owner, links: b.links,
+    });
   }
   return cleanLinks({
     version: 1,
+    treeId: current.treeId ?? b.treeId,
+    owner: current.owner ?? b.owner,
+    links: current.links || b.links ? { ...b.links, ...current.links } : undefined,
     name: current.name || b.name,
     persons: { ...current.persons, ...b.persons },
     unions: { ...current.unions, ...b.unions },

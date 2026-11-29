@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { emptyDoc, newId, type ChildRel, type Person, type TreeDoc, type Union } from './types';
+import { stampProv } from './prov';
 import { loadDoc, saveDoc } from './db';
 import { normalizeDoc } from './normalize';
 
@@ -18,6 +19,7 @@ export async function initStore(): Promise<boolean> {
   try {
     const d = await loadDoc();
     if (d) doc = normalizeDoc(d) ?? doc;
+    if (!doc.treeId) { doc = { ...doc, treeId: newId('T') }; if (d) schedulePersist(); }
   } catch (e) {
     console.error('load failed', e);
     ok = false;
@@ -86,7 +88,8 @@ export function commit(next: TreeDoc, coalesceKey?: string) {
   } else {
     top.at = now;
   }
-  doc = { ...next, updated: now };
+  // chi cura l'albero è l'autore delle modifiche fatte qui (provenienza dei dati)
+  doc = stampProv(doc, { ...next, updated: now }, next.owner ?? '', now);
   schedulePersist();
   emit();
 }
@@ -102,7 +105,9 @@ export function undo() {
 
 /** Sostituisce l'intero documento (import, nuovo albero). Svuota la cronologia. */
 export function replaceDoc(next: TreeDoc) {
-  doc = next;
+  // l'albero conserva un identificativo e il nome di chi lo cura
+  doc = { ...next, treeId: next.treeId ?? newId('T'), owner: next.owner ?? doc.owner };
+  if (!doc.owner) delete doc.owner;
   undoStack.length = 0;
   undoChanged();
   schedulePersist();
@@ -197,6 +202,6 @@ export function removePartner(unionId: string, personId: string) {
   putUnion(nu);
 }
 
-export function setDocMeta(patch: Partial<Pick<TreeDoc, 'name' | 'homePerson'>>) {
+export function setDocMeta(patch: Partial<Pick<TreeDoc, 'name' | 'homePerson' | 'owner'>>) {
   commit({ ...doc, ...patch }, 'meta');
 }
